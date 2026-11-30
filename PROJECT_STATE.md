@@ -42,6 +42,10 @@
 
 ### Personalization & Appearance
 - `src/context/ThemeContext.tsx`: Dark/Light/System theme with 6 accent color presets (Forest Green Official, Ocean Blue, Lavender, Rose, Champagne Gold Official, Slate Minimal).
+- **Developer Credits & Footer:**
+  - `src/components/layout/AppLayout.tsx`: Universal footer "Crafted with care by Vincent Paul Ecaldre • vincentecaldre25@gmail.com".
+  - `src/components/layout/Sidebar.tsx`: Creator card at bottom of desktop sidebar.
+  - `src/pages/AuthPage.tsx`: Auth footer credits.
 
 ### Database Migrations (`supabase/migrations/`)
 - `001_initial_schema.sql`: Core tables (`profiles`, `wallets`, `transactions`, `budgets`, `savings_goals`, `attendance_records`, `bills`, `jobs`, `audit_logs`).
