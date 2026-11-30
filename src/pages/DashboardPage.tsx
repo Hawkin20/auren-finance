@@ -25,6 +25,7 @@ import {
   Cell,
 } from 'recharts'
 import { useAuth } from '@/context/AuthContext'
+import { useLanguage } from '@/context/LanguageContext'
 import { supabase } from '@/lib/supabase'
 import { TrialCountdownBanner } from '@/components/ui/TrialCountdownBanner'
 import { QuickRecordModal } from '@/components/ui/QuickRecordModal'
@@ -34,6 +35,7 @@ const CHART_COLORS = ['#059669', '#0284c7', '#7c3aed', '#e11d48', '#d97706', '#1
 
 export const DashboardPage: React.FC = () => {
   const { user, profile, isConfigured, accountStatus, refreshProfile } = useAuth()
+  const { t, language } = useLanguage()
   const [wallets, setWallets] = useState<Wallet[]>([])
   const [transactions, setTransactions] = useState<Transaction[]>([])
   const [savingsGoals, setSavingsGoals] = useState<SavingsGoal[]>([])
@@ -139,12 +141,12 @@ export const DashboardPage: React.FC = () => {
   // Dynamic greeting based on hour of day
   const hour = new Date().getHours()
   const greeting =
-    hour < 12 ? 'Magandang umaga' : hour < 18 ? 'Magandang hapon' : 'Magandang gabi'
+    hour < 12 ? t.greetingMorning : hour < 18 ? t.greetingAfternoon : t.greetingEvening
 
   // Chart Data: Cash Flow Comparison
   const comparisonData = [
-    { name: 'Pumasok (In)', amount: totalIncome },
-    { name: 'Gastos (Out)', amount: totalExpenses },
+    { name: language === 'en' ? 'Money In' : 'Pumasok (In)', amount: totalIncome },
+    { name: language === 'en' ? 'Money Out' : 'Gastos (Out)', amount: totalExpenses },
   ]
 
   // Chart Data: Expense Categories Breakdown
@@ -190,7 +192,7 @@ export const DashboardPage: React.FC = () => {
               {greeting}, {profile?.full_name ? profile.full_name.split(' ')[0] : 'friend'}! 👋
             </h1>
             <p className="text-xs text-slate-500 mt-0.5">
-              Malinis at maayos na talaan ng pera at oras para sa buong pamilya.
+              {t.dashboardTagline}
             </p>
           </div>
 
@@ -202,7 +204,7 @@ export const DashboardPage: React.FC = () => {
                 dateFilter === 'month' ? 'bg-white text-slate-900 shadow-2xs' : 'text-slate-500'
               }`}
             >
-              Ngayong Buwan
+              {t.thisMonth}
             </button>
             <button
               onClick={() => setDateFilter('all')}
@@ -210,7 +212,7 @@ export const DashboardPage: React.FC = () => {
                 dateFilter === 'all' ? 'bg-white text-slate-900 shadow-2xs' : 'text-slate-500'
               }`}
             >
-              Lahat (All Time)
+              {t.allTime}
             </button>
           </div>
         </div>
@@ -226,8 +228,8 @@ export const DashboardPage: React.FC = () => {
               <ArrowDownLeft className="w-5 h-5 stroke-[2.5]" />
             </div>
             <div>
-              <span className="text-xs font-bold block">+ Pumasok na Pera</span>
-              <span className="text-[10px] text-emerald-700 font-medium">Sahod, benta, o padala</span>
+              <span className="text-xs font-bold block">{t.recordIncomeBtn}</span>
+              <span className="text-[10px] text-emerald-700 font-medium">{t.recordIncomeSub}</span>
             </div>
           </button>
 
@@ -240,8 +242,8 @@ export const DashboardPage: React.FC = () => {
               <ArrowUpRight className="w-5 h-5 stroke-[2.5]" />
             </div>
             <div>
-              <span className="text-xs font-bold block">- Magtala ng Gastos</span>
-              <span className="text-[10px] text-rose-700 font-medium">Pamalengke, bills, pamasahe</span>
+              <span className="text-xs font-bold block">{t.recordExpenseBtn}</span>
+              <span className="text-[10px] text-rose-700 font-medium">{t.recordExpenseSub}</span>
             </div>
           </button>
 
@@ -254,8 +256,8 @@ export const DashboardPage: React.FC = () => {
               <Clock className="w-5 h-5 stroke-[2.5]" />
             </div>
             <div>
-              <span className="text-xs font-bold block">Oras ng Trabaho (Timer)</span>
-              <span className="text-[10px] text-slate-500 font-medium">Clock in, break, expected pay</span>
+              <span className="text-xs font-bold block">{t.workTimerBtn}</span>
+              <span className="text-[10px] text-slate-500 font-medium">{t.workTimerSub}</span>
             </div>
           </Link>
         </div>
@@ -266,7 +268,7 @@ export const DashboardPage: React.FC = () => {
         {/* 1. My Balance */}
         <div className="p-5 rounded-2xl bg-theme-card border border-theme shadow-xs space-y-3">
           <div className="flex items-center justify-between text-slate-500 text-xs font-medium">
-            <span className="font-bold text-slate-700">My Balance (Lahat ng Pera)</span>
+            <span className="font-bold text-slate-700">{t.myBalance}</span>
             <div className="p-2 rounded-xl bg-primary-accent-light text-primary-accent">
               <WalletIcon className="w-4 h-4" />
             </div>
@@ -280,7 +282,7 @@ export const DashboardPage: React.FC = () => {
               })}
             </div>
             <div className="text-[11px] text-slate-400 mt-1">
-              Nasa {wallets.length} {wallets.length === 1 ? 'wallet' : 'wallets'} (GCash, Cash, Bank)
+              {t.acrossWallets.replace('{count}', wallets.length.toString())}
             </div>
           </div>
         </div>
@@ -288,7 +290,7 @@ export const DashboardPage: React.FC = () => {
         {/* 2. Money In */}
         <div className="p-5 rounded-2xl bg-theme-card border border-theme shadow-xs space-y-3">
           <div className="flex items-center justify-between text-slate-500 text-xs font-medium">
-            <span className="font-bold text-slate-700">Money In (Pumasok)</span>
+            <span className="font-bold text-slate-700">{t.moneyIn}</span>
             <div className="p-2 rounded-xl bg-emerald-50 text-emerald-700">
               <TrendingUp className="w-4 h-4" />
             </div>
@@ -299,7 +301,7 @@ export const DashboardPage: React.FC = () => {
               {totalIncome.toLocaleString('en-US', { minimumFractionDigits: 2 })}
             </div>
             <div className="text-[11px] text-slate-400 mt-1">
-              {dateFilter === 'month' ? 'Pumasok ngayong buwan' : 'Kabuuang perang pumasok'}
+              {t.moneyInDesc}
             </div>
           </div>
         </div>
@@ -307,7 +309,7 @@ export const DashboardPage: React.FC = () => {
         {/* 3. Money Out */}
         <div className="p-5 rounded-2xl bg-theme-card border border-theme shadow-xs space-y-3">
           <div className="flex items-center justify-between text-slate-500 text-xs font-medium">
-            <span className="font-bold text-slate-700">Money Out (Gastos)</span>
+            <span className="font-bold text-slate-700">{t.moneyOut}</span>
             <div className="p-2 rounded-xl bg-rose-50 text-rose-600">
               <TrendingDown className="w-4 h-4" />
             </div>
@@ -318,7 +320,7 @@ export const DashboardPage: React.FC = () => {
               {totalExpenses.toLocaleString('en-US', { minimumFractionDigits: 2 })}
             </div>
             <div className="text-[11px] text-slate-400 mt-1">
-              {dateFilter === 'month' ? 'Nagastos ngayong buwan' : 'Kabuuang nagastos'}
+              {t.moneyOutDesc}
             </div>
           </div>
         </div>
@@ -326,7 +328,7 @@ export const DashboardPage: React.FC = () => {
         {/* 4. Savings & Expected Pay */}
         <div className="p-5 rounded-2xl bg-theme-card border border-theme shadow-xs space-y-3">
           <div className="flex items-center justify-between text-slate-500 text-xs font-medium">
-            <span className="font-bold text-slate-700">Ipon & Trabaho</span>
+            <span className="font-bold text-slate-700">{t.savingsAndWork}</span>
             <div className="p-2 rounded-xl bg-blue-50 text-blue-700">
               <PiggyBank className="w-4 h-4" />
             </div>
@@ -337,8 +339,9 @@ export const DashboardPage: React.FC = () => {
               {totalSavings.toLocaleString('en-US', { minimumFractionDigits: 2 })}
             </div>
             <div className="text-[11px] text-slate-400 mt-1">
-              {totalWorkHours.toFixed(1)} oras • {currencySymbol}
-              {totalEstimatedSalary.toFixed(2)} expected pay
+              {t.workDesc
+                .replace('{hours}', totalWorkHours.toFixed(1))
+                .replace('{expectedPay}', `${currencySymbol}${totalEstimatedSalary.toFixed(2)}`)}
             </div>
           </div>
         </div>
@@ -350,14 +353,14 @@ export const DashboardPage: React.FC = () => {
         <div className="lg:col-span-2 space-y-4">
           <div className="flex items-center justify-between">
             <div>
-              <h2 className="text-sm font-bold text-slate-900">Kamakailang Talaan (Recent Activity)</h2>
-              <p className="text-[11px] text-slate-400">Pumasok at lumabas na pera</p>
+              <h2 className="text-sm font-bold text-slate-900">{t.recentActivity}</h2>
+              <p className="text-[11px] text-slate-400">{t.recentActivitySub}</p>
             </div>
             <Link
               to="/transactions"
               className="text-xs text-primary-accent hover:underline font-bold"
             >
-              Tingnan lahat
+              {t.viewAll}
             </Link>
           </div>
 
@@ -368,9 +371,11 @@ export const DashboardPage: React.FC = () => {
                   <CheckCircle2 className="w-6 h-6" />
                 </div>
                 <div>
-                  <h4 className="text-xs font-bold text-slate-700">Wala pang talaan ng pera</h4>
+                  <h4 className="text-xs font-bold text-slate-700">{t.noActivity}</h4>
                   <p className="text-[11px] text-slate-400 mt-0.5 max-w-xs mx-auto">
-                    I-click ang button sa ibaba para magtala ng unang benta, sahod, o pamalengke.
+                    {language === 'en'
+                      ? 'Record your first income or expense to see your live cash flow.'
+                      : 'I-click ang button sa ibaba para magtala ng unang benta, sahod, o pamalengke.'}
                   </p>
                 </div>
                 <button
@@ -378,7 +383,7 @@ export const DashboardPage: React.FC = () => {
                   className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-primary-accent text-white text-xs font-bold shadow-xs"
                 >
                   <Plus className="w-3.5 h-3.5" />
-                  <span>Magtala ng Gastos o Pera</span>
+                  <span>{t.recordFirstTx}</span>
                 </button>
               </div>
             ) : (
@@ -435,12 +440,12 @@ export const DashboardPage: React.FC = () => {
           {/* Wallets Card */}
           <div className="space-y-3">
             <div className="flex items-center justify-between">
-              <h2 className="text-sm font-bold text-slate-900">Mga Wallet Ni Mama</h2>
+              <h2 className="text-sm font-bold text-slate-900">{t.myWallets}</h2>
               <Link
                 to="/wallets"
                 className="text-xs text-primary-accent hover:underline font-bold"
               >
-                Ayusin
+                {t.manage}
               </Link>
             </div>
 
@@ -450,16 +455,18 @@ export const DashboardPage: React.FC = () => {
                   <div className="w-8 h-8 rounded-xl bg-slate-50 flex items-center justify-center mx-auto text-slate-400">
                     <WalletIcon className="w-4 h-4" />
                   </div>
-                  <div className="text-xs font-bold text-slate-700">Wala pang nakatalang wallet</div>
+                  <div className="text-xs font-bold text-slate-700">{t.noWallets}</div>
                   <p className="text-[10px] text-slate-400 max-w-xs mx-auto">
-                    Gumawa ng wallet para sa Cash, GCash, Maya, o Bank.
+                    {language === 'en'
+                      ? 'Create your first wallet to start tracking across Cash, GCash, Maya, or Bank.'
+                      : 'Gumawa ng wallet para sa Cash, GCash, Maya, o Bank.'}
                   </p>
                   <Link
                     to="/wallets"
                     className="inline-flex items-center gap-1 text-xs text-primary-accent font-bold hover:underline pt-1"
                   >
                     <Plus className="w-3.5 h-3.5" />
-                    <span>Magdagdag ng Wallet</span>
+                    <span>{t.addFirstWallet}</span>
                   </Link>
                 </div>
               ) : (
@@ -493,12 +500,12 @@ export const DashboardPage: React.FC = () => {
           {/* Spending Limits (Budgets) Preview */}
           <div className="space-y-3">
             <div className="flex items-center justify-between">
-              <h2 className="text-sm font-bold text-slate-900">Limitasyon sa Gastos (Budgets)</h2>
+              <h2 className="text-sm font-bold text-slate-900">{t.spendingLimits}</h2>
               <Link
                 to="/budgets"
                 className="text-xs text-primary-accent hover:underline font-bold"
               >
-                Tingnan lahat
+                {t.viewAll}
               </Link>
             </div>
 
@@ -506,14 +513,14 @@ export const DashboardPage: React.FC = () => {
               {budgets.length === 0 ? (
                 <div className="p-4 rounded-xl bg-theme-card border border-dashed border-slate-200 text-center space-y-1.5">
                   <p className="text-xs text-slate-600 font-medium">
-                    Magtakda ng limitasyon para hindi magipit sa gastusin.
+                    {t.noBudgets}
                   </p>
                   <Link
                     to="/budgets"
                     className="inline-flex items-center gap-1 text-xs text-primary-accent font-bold hover:underline"
                   >
                     <Plus className="w-3.5 h-3.5" />
-                    <span>Magtakda ng Budget</span>
+                    <span>{t.setSpendingLimit}</span>
                   </Link>
                 </div>
               ) : (
@@ -556,10 +563,10 @@ export const DashboardPage: React.FC = () => {
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
               <BarChart3 className="w-4 h-4 text-primary-accent" />
-              <h3 className="text-sm font-bold text-slate-900">Pumasok vs Lumabas na Pera</h3>
+              <h3 className="text-sm font-bold text-slate-900">{t.cashFlowTitle}</h3>
             </div>
             <span className="text-[11px] text-slate-400 capitalize">
-              {dateFilter === 'month' ? 'Ngayong Buwan' : 'Lahat ng Talaan'}
+              {dateFilter === 'month' ? t.thisMonth : t.allTime}
             </span>
           </div>
 
@@ -595,9 +602,11 @@ export const DashboardPage: React.FC = () => {
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
               <PieChartIcon className="w-4 h-4 text-primary-accent" />
-              <h3 className="text-sm font-bold text-slate-900">Saan Napupunta ang Gastos?</h3>
+              <h3 className="text-sm font-bold text-slate-900">{t.expenseCategoryTitle}</h3>
             </div>
-            <span className="text-[11px] text-slate-400">Distribusyon</span>
+            <span className="text-[11px] text-slate-400">
+              {language === 'en' ? 'Distribution' : 'Distribusyon'}
+            </span>
           </div>
 
           {categoryChartData.length === 0 ? (

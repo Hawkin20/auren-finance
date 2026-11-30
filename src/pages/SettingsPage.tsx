@@ -1,6 +1,7 @@
 import React, { useState } from 'react'
 import { useAuth } from '@/context/AuthContext'
 import { useTheme } from '@/context/ThemeContext'
+import { useLanguage } from '@/context/LanguageContext'
 import { supabase } from '@/lib/supabase'
 import {
   User,
@@ -72,6 +73,13 @@ const ACCENT_PRESETS: {
 export const SettingsPage: React.FC = () => {
   const { user, profile, refreshProfile } = useAuth()
   const { themeMode, accentColor, setThemeMode, setAccentColor } = useTheme()
+  const { language, setLanguage } = useLanguage()
+
+  const avatar =
+    profile?.avatar_url ||
+    user?.user_metadata?.avatar_url ||
+    user?.user_metadata?.picture
+  const authProvider = user?.app_metadata?.provider || 'email'
 
   const [activeTab, setActiveTab] = useState<'appearance' | 'profile' | 'regional' | 'notifications' | 'privacy'>('appearance')
 
@@ -350,13 +358,29 @@ export const SettingsPage: React.FC = () => {
       {/* TAB 2: PROFILE */}
       {activeTab === 'profile' && (
         <form onSubmit={handleSaveProfile} className="p-6 rounded-2xl bg-theme-card border border-theme shadow-xs space-y-5">
-          <div className="flex items-center gap-3 pb-3 border-b border-slate-100">
-            <div className="w-12 h-12 rounded-full bg-primary-accent text-white flex items-center justify-center font-extrabold text-base uppercase shadow-xs">
-              {fullName ? fullName[0] : 'U'}
-            </div>
+          <div className="flex items-center gap-4 pb-4 border-b border-slate-100">
+            {avatar ? (
+              <img
+                src={avatar}
+                alt="Profile"
+                className="w-16 h-16 rounded-full object-cover border-2 border-primary-accent shadow-sm"
+              />
+            ) : (
+              <div className="w-16 h-16 rounded-full bg-primary-accent text-white flex items-center justify-center font-extrabold text-xl uppercase shadow-xs">
+                {fullName ? fullName[0] : 'U'}
+              </div>
+            )}
             <div>
-              <h3 className="text-sm font-bold text-slate-900">{fullName || 'Your Account'}</h3>
+              <div className="flex items-center gap-2">
+                <h3 className="text-base font-extrabold text-slate-900">{fullName || 'Your Account'}</h3>
+                <span className="text-[10px] font-bold uppercase tracking-wider bg-slate-100 text-slate-600 px-2 py-0.5 rounded-full capitalize">
+                  {authProvider}
+                </span>
+              </div>
               <p className="text-xs text-slate-400">{user?.email}</p>
+              <p className="text-[11px] text-primary-accent font-medium mt-0.5">
+                {avatar ? `Connected via ${authProvider}` : 'Email sign-in profile'}
+              </p>
             </div>
           </div>
 
@@ -407,41 +431,82 @@ export const SettingsPage: React.FC = () => {
         </form>
       )}
 
-      {/* TAB 3: REGIONAL & CURRENCY */}
+      {/* TAB 3: REGIONAL & LANGUAGE */}
       {activeTab === 'regional' && (
-        <div className="p-6 rounded-2xl bg-theme-card border border-theme shadow-xs space-y-5">
-          <div>
+        <div className="p-6 rounded-2xl bg-theme-card border border-theme shadow-xs space-y-6">
+          {/* Language Selector */}
+          <div className="space-y-2">
+            <h3 className="text-sm font-bold text-slate-900">Platform Language (Wika)</h3>
+            <p className="text-xs text-slate-500">
+              Select your default display language. You can also toggle this anytime with the &quot;EN / FIL&quot; button in the top navigation bar.
+            </p>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 max-w-md pt-1">
+              <button
+                type="button"
+                onClick={() => setLanguage('en')}
+                className={`p-3.5 rounded-xl border flex items-center justify-between transition-all ${
+                  language === 'en'
+                    ? 'border-primary-accent bg-primary-accent-light/40 ring-2 ring-primary-accent/20 font-bold'
+                    : 'border-slate-200 bg-white hover:bg-slate-50 font-medium'
+                }`}
+              >
+                <div className="text-left">
+                  <div className="text-xs text-slate-900 font-bold">English (Default)</div>
+                  <div className="text-[10px] text-slate-400">Clear SaaS terminology</div>
+                </div>
+                {language === 'en' && <Check className="w-4 h-4 text-primary-accent" />}
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setLanguage('fil')}
+                className={`p-3.5 rounded-xl border flex items-center justify-between transition-all ${
+                  language === 'fil'
+                    ? 'border-primary-accent bg-primary-accent-light/40 ring-2 ring-primary-accent/20 font-bold'
+                    : 'border-slate-200 bg-white hover:bg-slate-50 font-medium'
+                }`}
+              >
+                <div className="text-left">
+                  <div className="text-xs text-slate-900 font-bold">Filipino / Tagalog</div>
+                  <div className="text-[10px] text-slate-400">Natural & friendly terms</div>
+                </div>
+                {language === 'fil' && <Check className="w-4 h-4 text-primary-accent" />}
+              </button>
+            </div>
+          </div>
+
+          <div className="pt-4 border-t border-slate-100 space-y-3">
             <h3 className="text-sm font-bold text-slate-900">Regional Currency</h3>
             <p className="text-xs text-slate-500">
               Wallets and overview dashboards default to this currency symbol.
             </p>
-          </div>
 
-          <div className="max-w-md">
-            <label className="block text-xs font-semibold text-slate-700 mb-1">
-              Primary Currency
-            </label>
-            <select
-              value={currency}
-              onChange={(e) => setCurrency(e.target.value as CurrencyCode)}
-              className="w-full px-3.5 py-2.5 text-xs font-semibold border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-600 bg-white"
+            <div className="max-w-md">
+              <label className="block text-xs font-semibold text-slate-700 mb-1">
+                Primary Currency
+              </label>
+              <select
+                value={currency}
+                onChange={(e) => setCurrency(e.target.value as CurrencyCode)}
+                className="w-full px-3.5 py-2.5 text-xs font-semibold border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-600 bg-white"
+              >
+                <option value="PHP">Philippine Peso (₱ PHP)</option>
+                <option value="USD">US Dollar ($ USD)</option>
+                <option value="EUR">Euro (€ EUR)</option>
+                <option value="SGD">Singapore Dollar (S$ SGD)</option>
+                <option value="JPY">Japanese Yen (¥ JPY)</option>
+                <option value="GBP">British Pound (£ GBP)</option>
+              </select>
+            </div>
+
+            <button
+              onClick={handleSaveProfile}
+              disabled={saving}
+              className="px-4 py-2 rounded-xl bg-primary-accent text-white text-xs font-semibold shadow-xs"
             >
-              <option value="PHP">Philippine Peso (₱ PHP)</option>
-              <option value="USD">US Dollar ($ USD)</option>
-              <option value="EUR">Euro (€ EUR)</option>
-              <option value="SGD">Singapore Dollar (S$ SGD)</option>
-              <option value="JPY">Japanese Yen (¥ JPY)</option>
-              <option value="GBP">British Pound (£ GBP)</option>
-            </select>
+              {saving ? 'Updating...' : 'Update Currency'}
+            </button>
           </div>
-
-          <button
-            onClick={handleSaveProfile}
-            disabled={saving}
-            className="px-4 py-2 rounded-xl bg-primary-accent text-white text-xs font-semibold shadow-xs"
-          >
-            {saving ? 'Updating...' : 'Update Currency'}
-          </button>
         </div>
       )}
 

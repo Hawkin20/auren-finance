@@ -1,7 +1,8 @@
 import React from 'react'
 import { Link } from 'react-router-dom'
-import { Menu, User, LogOut, CheckCircle2, AlertTriangle } from 'lucide-react'
+import { Menu, User, LogOut, CheckCircle2, AlertTriangle, Globe } from 'lucide-react'
 import { useAuth } from '@/context/AuthContext'
+import { useLanguage } from '@/context/LanguageContext'
 
 interface NavbarProps {
   onToggleSidebar?: () => void
@@ -9,6 +10,12 @@ interface NavbarProps {
 
 export const Navbar: React.FC<NavbarProps> = ({ onToggleSidebar }) => {
   const { user, profile, isConfigured, signOut } = useAuth()
+  const { language, setLanguage } = useLanguage()
+
+  const avatar =
+    profile?.avatar_url ||
+    user?.user_metadata?.avatar_url ||
+    user?.user_metadata?.picture
 
   return (
     <header className="h-16 border-b border-theme bg-theme-card/95 backdrop-blur px-4 sm:px-6 flex items-center justify-between sticky top-0 z-30">
@@ -28,6 +35,16 @@ export const Navbar: React.FC<NavbarProps> = ({ onToggleSidebar }) => {
       </div>
 
       <div className="flex items-center gap-3">
+        {/* Quick Language Switcher Button (1-Tap Toggle) */}
+        <button
+          onClick={() => setLanguage(language === 'en' ? 'fil' : 'en')}
+          className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg border border-slate-200 text-xs font-bold text-slate-600 hover:bg-slate-100 transition-colors"
+          title="Toggle between English and Filipino"
+        >
+          <Globe className="w-3.5 h-3.5 text-primary-accent" />
+          <span className="uppercase">{language === 'en' ? 'EN' : 'FIL'}</span>
+        </button>
+
         {/* Backend Connectivity Status Pill */}
         <div
           title={
@@ -58,9 +75,17 @@ export const Navbar: React.FC<NavbarProps> = ({ onToggleSidebar }) => {
         {user ? (
           <div className="flex items-center gap-2.5">
             <Link to="/settings" className="flex items-center gap-2 hover:opacity-80 transition-opacity">
-              <div className="w-8 h-8 rounded-full bg-primary-accent text-white flex items-center justify-center font-bold text-xs uppercase shadow-xs">
-                {profile?.full_name ? profile.full_name[0] : user.email ? user.email[0] : 'U'}
-              </div>
+              {avatar ? (
+                <img
+                  src={avatar}
+                  alt={profile?.full_name || 'Profile'}
+                  className="w-8 h-8 rounded-full object-cover border border-slate-200 shadow-xs"
+                />
+              ) : (
+                <div className="w-8 h-8 rounded-full bg-primary-accent text-white flex items-center justify-center font-bold text-xs uppercase shadow-xs">
+                  {profile?.full_name ? profile.full_name[0] : user.email ? user.email[0] : 'U'}
+                </div>
+              )}
               <div className="flex flex-col text-left hidden sm:block">
                 <span className="text-xs font-bold text-slate-800 leading-tight block">
                   {profile?.full_name || user.email}

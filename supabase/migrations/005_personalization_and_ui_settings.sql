@@ -7,6 +7,7 @@
 -- 1. ADD PERSONALIZATION COLUMNS TO PROFILES
 alter table public.profiles
   add column if not exists avatar_url text,
+  add column if not exists language text not null default 'en' check (language in ('en', 'fil')),
   add column if not exists theme_mode text not null default 'system' check (theme_mode in ('light', 'dark', 'system')),
   add column if not exists accent_color text not null default 'emerald' check (accent_color in ('emerald', 'ocean', 'lavender', 'rose', 'amber', 'slate')),
   add column if not exists font_size text not null default 'medium' check (font_size in ('small', 'medium', 'large')),

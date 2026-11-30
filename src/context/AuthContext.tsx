@@ -47,9 +47,22 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         .maybeSingle()
 
       if (!error && data) {
+        // Auto-sync Google or Facebook OAuth profile photo if present
+        const oauthAvatar =
+          user?.user_metadata?.avatar_url || user?.user_metadata?.picture || null
+        if (!data.avatar_url && oauthAvatar) {
+          supabase
+            .from('profiles')
+            .update({ avatar_url: oauthAvatar })
+            .eq('id', userId)
+            .then(() => {})
+          data.avatar_url = oauthAvatar
+        }
         setProfile(data as UserProfile)
       } else if (!data) {
         // Automatically insert profile row if trigger didn't fire
+        const oauthAvatar =
+          user?.user_metadata?.avatar_url || user?.user_metadata?.picture || null
         const { data: inserted, error: insertErr } = await supabase
           .from('profiles')
           .insert({
@@ -57,6 +70,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
             email: user?.email || '',
             full_name: user?.user_metadata?.full_name || '',
             username: user?.email?.split('@')[0] || 'user',
+            avatar_url: oauthAvatar,
             account_status: 'onboarding_required',
             role: 'user',
           })

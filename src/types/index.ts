@@ -14,6 +14,8 @@ export type AccountStatus =
   | 'suspended'
   | 'pending_review'
 
+export type LanguageCode = 'en' | 'fil'
+
 export interface UserProfile {
   id: string
   email: string
@@ -22,6 +24,7 @@ export interface UserProfile {
   avatar_url?: string | null
   preferred_currency: CurrencyCode
   secondary_currency: CurrencyCode
+  language?: LanguageCode
   role: UserRole
   account_status: AccountStatus
   theme_mode?: ThemeMode

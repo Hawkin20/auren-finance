@@ -1,6 +1,7 @@
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom'
 import { AuthProvider } from './context/AuthContext'
 import { ThemeProvider } from './context/ThemeContext'
+import { LanguageProvider } from './context/LanguageContext'
 import { AppLayout } from './components/layout/AppLayout'
 import { DashboardPage } from './pages/DashboardPage'
 import { WalletsPage } from './pages/WalletsPage'
@@ -23,8 +24,9 @@ export function App() {
   return (
     <AuthProvider>
       <ThemeProvider>
-        <BrowserRouter>
-          <Routes>
+        <LanguageProvider>
+          <BrowserRouter>
+            <Routes>
           {/* ================= PUBLIC ONLY ROUTES ================= */}
           <Route element={<PublicOnlyRoute />}>
             <Route path="/login" element={<AuthPage />} />
@@ -69,8 +71,9 @@ export function App() {
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </BrowserRouter>
-    </ThemeProvider>
-  </AuthProvider>
+    </LanguageProvider>
+  </ThemeProvider>
+</AuthProvider>
 )
 }
 
