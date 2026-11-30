@@ -1,0 +1,359 @@
+import React, { useState, useEffect } from 'react'
+import {
+  Search,
+  RefreshCw,
+  AlertCircle,
+  EyeOff,
+  History,
+} from 'lucide-react'
+import { supabase } from '@/lib/supabase'
+import type { UserProfile, AuditLog, AccountStatus } from '@/types'
+
+export const AdminDashboardPage: React.FC = () => {
+  const [users, setUsers] = useState<UserProfile[]>([])
+  const [auditLogs, setAuditLogs] = useState<AuditLog[]>([])
+  const [loading, setLoading] = useState(true)
+  const [searchQuery, setSearchQuery] = useState('')
+  const [statusFilter, setStatusFilter] = useState<string>('all')
+  const [actionMessage, setActionMessage] = useState<string | null>(null)
+  const [errorMessage, setErrorMessage] = useState<string | null>(null)
+
+  const fetchAdminData = async () => {
+    setLoading(true)
+    setErrorMessage(null)
+    try {
+      // 1. Fetch Users List
+      const { data: usersData, error: usersErr } = await supabase
+        .from('profiles')
+        .select('*')
+        .order('created_at', { ascending: false })
+
+      if (usersErr) throw usersErr
+      if (usersData) setUsers(usersData as UserProfile[])
+
+      // 2. Fetch Audit Logs
+      const { data: logsData, error: logsErr } = await supabase
+        .from('audit_logs')
+        .select('*')
+        .order('created_at', { ascending: false })
+        .limit(20)
+
+      if (!logsErr && logsData) {
+        setAuditLogs(logsData as AuditLog[])
+      }
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : 'Failed to fetch admin data'
+      setErrorMessage(msg)
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  useEffect(() => {
+    fetchAdminData()
+  }, [])
+
+  const handleUpdateStatus = async (targetUserId: string, newStatus: AccountStatus) => {
+    if (!confirm(`Are you sure you want to change user status to ${newStatus}?`)) return
+    setActionMessage(null)
+    setErrorMessage(null)
+
+    try {
+      const { error } = await supabase.rpc('admin_set_user_status', {
+        target_user_id: targetUserId,
+        new_status: newStatus,
+      })
+
+      if (error) throw error
+
+      setActionMessage(`User account status updated to ${newStatus}.`)
+      fetchAdminData()
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : 'Status update failed'
+      setErrorMessage(msg)
+    }
+  }
+
+  // Filtered users
+  const filteredUsers = users.filter((u) => {
+    const matchesSearch =
+      u.email.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      (u.username && u.username.toLowerCase().includes(searchQuery.toLowerCase())) ||
+      (u.full_name && u.full_name.toLowerCase().includes(searchQuery.toLowerCase()))
+
+    const matchesStatus = statusFilter === 'all' || u.account_status === statusFilter
+
+    return matchesSearch && matchesStatus
+  })
+
+  // Real KPI stats
+  const totalUsers = users.length
+  const activeUsers = users.filter((u) => u.account_status === 'active').length
+  const trialUsers = users.filter((u) => u.account_status === 'trial_active').length
+  const expiredUsers = users.filter((u) => u.account_status === 'expired').length
+  const suspendedUsers = users.filter((u) => u.account_status === 'suspended').length
+
+  return (
+    <div className="space-y-6">
+      {/* Top Banner */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-slate-900 text-white p-6 rounded-2xl shadow-sm">
+        <div>
+          <div className="flex items-center gap-2">
+            <span className="text-xs font-bold text-emerald-400 uppercase tracking-widest bg-emerald-950/60 px-2.5 py-1 rounded-md border border-emerald-800/60">
+              Admin Control Panel
+            </span>
+            <span className="text-xs text-slate-400">Phase 6 Operational</span>
+          </div>
+          <h1 className="text-xl sm:text-2xl font-bold mt-2">
+            Administrator Management Console
+          </h1>
+          <p className="text-xs text-slate-400 mt-0.5">
+            User administration, account status enforcement, and security audit logs.
+          </p>
+        </div>
+
+        <button
+          onClick={fetchAdminData}
+          disabled={loading}
+          className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/15 text-white text-xs font-semibold border border-white/10 transition-colors"
+        >
+          <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
+          <span>Refresh Data</span>
+        </button>
+      </div>
+
+      {/* Privacy Notice Banner (Phase 6.5) */}
+      <div className="p-4 rounded-2xl bg-emerald-50/80 border border-emerald-200/80 flex items-start gap-3">
+        <EyeOff className="w-5 h-5 text-emerald-700 shrink-0 mt-0.5" />
+        <div className="text-xs text-emerald-900 space-y-0.5">
+          <span className="font-bold">Least-Privilege Financial Privacy Policy:</span>
+          <p className="text-[11px] text-emerald-800 leading-relaxed">
+            In accordance with AUREN Security Guidelines, personal financial transactions, wallet balances, and private documents cannot be inspected by administrators without explicit compliance authorization.
+          </p>
+        </div>
+      </div>
+
+      {actionMessage && (
+        <div className="p-3.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-semibold">
+          {actionMessage}
+        </div>
+      )}
+
+      {errorMessage && (
+        <div className="p-3.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs flex items-start gap-2">
+          <AlertCircle className="w-4 h-4 text-rose-500 shrink-0 mt-0.5" />
+          <span>{errorMessage}</span>
+        </div>
+      )}
+
+      {/* Real Statistics Grid */}
+      <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
+        <div className="p-4 rounded-2xl bg-white border border-slate-200 shadow-2xs space-y-1">
+          <span className="text-[11px] text-slate-400 font-medium">Total Users</span>
+          <div className="text-2xl font-black text-slate-900">{totalUsers}</div>
+          <span className="text-[10px] text-slate-400 block">Registered profiles</span>
+        </div>
+
+        <div className="p-4 rounded-2xl bg-white border border-slate-200 shadow-2xs space-y-1">
+          <span className="text-[11px] text-slate-400 font-medium">Active Subscriptions</span>
+          <div className="text-2xl font-black text-emerald-700">{activeUsers}</div>
+          <span className="text-[10px] text-slate-400 block">Paid / Unlimited</span>
+        </div>
+
+        <div className="p-4 rounded-2xl bg-white border border-slate-200 shadow-2xs space-y-1">
+          <span className="text-[11px] text-slate-400 font-medium">Active Trials</span>
+          <div className="text-2xl font-black text-blue-600">{trialUsers}</div>
+          <span className="text-[10px] text-slate-400 block">14-day trials</span>
+        </div>
+
+        <div className="p-4 rounded-2xl bg-white border border-slate-200 shadow-2xs space-y-1">
+          <span className="text-[11px] text-slate-400 font-medium">Expired Accounts</span>
+          <div className="text-2xl font-black text-amber-600">{expiredUsers}</div>
+          <span className="text-[10px] text-slate-400 block">Needs renewal</span>
+        </div>
+
+        <div className="p-4 rounded-2xl bg-white border border-slate-200 shadow-2xs space-y-1">
+          <span className="text-[11px] text-slate-400 font-medium">Suspended</span>
+          <div className="text-2xl font-black text-rose-600">{suspendedUsers}</div>
+          <span className="text-[10px] text-slate-400 block">Restricted</span>
+        </div>
+      </div>
+
+      {/* User Management Table */}
+      <div className="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-2xs">
+        <div className="p-5 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div>
+            <h2 className="text-sm font-bold text-slate-900">User Account Administration</h2>
+            <p className="text-xs text-slate-400">Search, manage status, and manage roles</p>
+          </div>
+
+          <div className="flex items-center gap-2.5">
+            <div className="relative">
+              <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-2.5" />
+              <input
+                type="text"
+                placeholder="Search email, username..."
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                className="pl-8 pr-3 py-1.5 text-xs border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-600 w-48 sm:w-60"
+              />
+            </div>
+
+            <select
+              value={statusFilter}
+              onChange={(e) => setStatusFilter(e.target.value)}
+              className="px-2.5 py-1.5 text-xs border border-slate-200 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-emerald-600"
+            >
+              <option value="all">All Statuses</option>
+              <option value="active">Active</option>
+              <option value="trial_active">Trial Active</option>
+              <option value="expired">Expired</option>
+              <option value="suspended">Suspended</option>
+              <option value="onboarding_required">Onboarding</option>
+            </select>
+          </div>
+        </div>
+
+        <div className="overflow-x-auto">
+          <table className="w-full text-left text-xs">
+            <thead className="bg-slate-50 text-slate-500 font-semibold border-b border-slate-100">
+              <tr>
+                <th className="py-3 px-4">User</th>
+                <th className="py-3 px-4">Role</th>
+                <th className="py-3 px-4">Status</th>
+                <th className="py-3 px-4">Trial / Expiration</th>
+                <th className="py-3 px-4">Registered</th>
+                <th className="py-3 px-4 text-right">Actions</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-slate-100">
+              {filteredUsers.length === 0 ? (
+                <tr>
+                  <td colSpan={6} className="py-8 text-center text-slate-400">
+                    No users matching criteria.
+                  </td>
+                </tr>
+              ) : (
+                filteredUsers.map((u) => (
+                  <tr key={u.id} className="hover:bg-slate-50/50">
+                    <td className="py-3 px-4">
+                      <div className="font-bold text-slate-900">{u.full_name || 'No name'}</div>
+                      <div className="text-[11px] text-slate-400">{u.email}</div>
+                      {u.username && (
+                        <div className="text-[10px] text-emerald-700 font-mono">
+                          @{u.username}
+                        </div>
+                      )}
+                    </td>
+                    <td className="py-3 px-4">
+                      <span
+                        className={`px-2 py-0.5 rounded-full font-bold text-[10px] uppercase ${
+                          u.role === 'admin'
+                            ? 'bg-purple-100 text-purple-800'
+                            : 'bg-slate-100 text-slate-700'
+                        }`}
+                      >
+                        {u.role}
+                      </span>
+                    </td>
+                    <td className="py-3 px-4">
+                      <span
+                        className={`px-2 py-0.5 rounded-full font-semibold text-[10px] capitalize ${
+                          u.account_status === 'active'
+                            ? 'bg-emerald-100 text-emerald-800'
+                            : u.account_status === 'trial_active'
+                            ? 'bg-blue-100 text-blue-800'
+                            : u.account_status === 'suspended'
+                            ? 'bg-rose-100 text-rose-800'
+                            : u.account_status === 'expired'
+                            ? 'bg-amber-100 text-amber-800'
+                            : 'bg-slate-100 text-slate-600'
+                        }`}
+                      >
+                        {u.account_status.replace('_', ' ')}
+                      </span>
+                    </td>
+                    <td className="py-3 px-4 text-slate-500">
+                      {u.trial_ends_at
+                        ? new Date(u.trial_ends_at).toLocaleDateString()
+                        : 'None'}
+                    </td>
+                    <td className="py-3 px-4 text-slate-400 text-[11px]">
+                      {new Date(u.created_at).toLocaleDateString()}
+                    </td>
+                    <td className="py-3 px-4 text-right">
+                      <div className="flex items-center justify-end gap-1.5">
+                        {u.account_status !== 'active' && (
+                          <button
+                            onClick={() => handleUpdateStatus(u.id, 'active')}
+                            className="px-2 py-1 rounded bg-emerald-50 text-emerald-700 hover:bg-emerald-100 text-[10px] font-semibold"
+                            title="Activate account"
+                          >
+                            Activate
+                          </button>
+                        )}
+                        {u.account_status !== 'suspended' && (
+                          <button
+                            onClick={() => handleUpdateStatus(u.id, 'suspended')}
+                            className="px-2 py-1 rounded bg-rose-50 text-rose-700 hover:bg-rose-100 text-[10px] font-semibold"
+                            title="Suspend account"
+                          >
+                            Suspend
+                          </button>
+                        )}
+                        {u.account_status === 'suspended' && (
+                          <button
+                            onClick={() => handleUpdateStatus(u.id, 'trial_active')}
+                            className="px-2 py-1 rounded bg-blue-50 text-blue-700 hover:bg-blue-100 text-[10px] font-semibold"
+                            title="Restore account"
+                          >
+                            Restore
+                          </button>
+                        )}
+                      </div>
+                    </td>
+                  </tr>
+                ))
+              )}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      {/* Security Audit Logs (Phase 8) */}
+      <div className="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-2xs">
+        <div className="p-5 border-b border-slate-100 flex items-center justify-between">
+          <div className="flex items-center gap-2">
+            <History className="w-4 h-4 text-slate-500" />
+            <h2 className="text-sm font-bold text-slate-900">Recent Security Audit Logs</h2>
+          </div>
+          <span className="text-[11px] text-slate-400">Tamper-Proof Audit Trail</span>
+        </div>
+
+        <div className="divide-y divide-slate-100">
+          {auditLogs.length === 0 ? (
+            <div className="p-6 text-center text-xs text-slate-400">
+              No audit log entries recorded yet.
+            </div>
+          ) : (
+            auditLogs.map((log) => (
+              <div key={log.id} className="p-3.5 flex items-center justify-between text-xs hover:bg-slate-50/50">
+                <div className="flex items-center gap-3">
+                  <span className="font-mono text-[11px] font-bold text-slate-800 bg-slate-100 px-2 py-0.5 rounded">
+                    {log.action}
+                  </span>
+                  <span className="text-slate-500 text-[11px]">
+                    Target: {log.target_id || 'System'}
+                  </span>
+                </div>
+                <span className="text-slate-400 text-[11px]">
+                  {new Date(log.created_at).toLocaleString()}
+                </span>
+              </div>
+            ))
+          )}
+        </div>
+      </div>
+    </div>
+  )
+}

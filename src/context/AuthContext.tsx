@@ -1,7 +1,7 @@
 import React, { createContext, useContext, useEffect, useState } from 'react'
 import type { User, Session } from '@supabase/supabase-js'
 import { supabase, isSupabaseConfigured } from '@/lib/supabase'
-import type { UserProfile } from '@/types'
+import type { UserProfile, AccountStatus } from '@/types'
 
 interface AuthContextType {
   user: User | null
@@ -9,8 +9,12 @@ interface AuthContextType {
   session: Session | null
   loading: boolean
   isConfigured: boolean
+  isAdmin: boolean
+  accountStatus: AccountStatus
+  isOnboarded: boolean
   signOut: () => Promise<void>
   refreshProfile: () => Promise<void>
+  claimTrial: (preferredCurrency: string, username: string) => Promise<{ success: boolean; error?: string }>
 }
 
 const AuthContext = createContext<AuthContextType>({
@@ -19,8 +23,12 @@ const AuthContext = createContext<AuthContextType>({
   session: null,
   loading: true,
   isConfigured: false,
+  isAdmin: false,
+  accountStatus: 'onboarding_required',
+  isOnboarded: false,
   signOut: async () => {},
   refreshProfile: async () => {},
+  claimTrial: async () => ({ success: false }),
 })
 
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
@@ -40,6 +48,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
       if (!error && data) {
         setProfile(data as UserProfile)
+      } else if (error && error.code === 'PGRST116') {
+        // Profile not created by trigger yet, handle gracefully
+        console.warn('Profile not yet created for user:', userId)
       }
     } catch (err) {
       console.warn('Failed to fetch profile:', err)
@@ -58,7 +69,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       return
     }
 
-    // Get initial session
+    // 1. Initial Session Check (prevents auth-state flicker)
     supabase.auth.getSession().then(({ data: { session } }) => {
       setSession(session)
       setUser(session?.user ?? null)
@@ -69,12 +80,14 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       }
     })
 
-    // Listen for auth changes
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
+    // 2. Auth State Change Listener
+    const {
+      data: { subscription },
+    } = supabase.auth.onAuthStateChange(async (_event, session) => {
       setSession(session)
       setUser(session?.user ?? null)
       if (session?.user) {
-        fetchProfile(session.user.id)
+        await fetchProfile(session.user.id)
       } else {
         setProfile(null)
       }
@@ -95,6 +108,37 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     setProfile(null)
   }
 
+  // Claim 14-day free trial on onboarding
+  const claimTrial = async (preferredCurrency: string, username: string) => {
+    if (!user || !isSupabaseConfigured) {
+      return { success: false, error: 'Database not connected or user unauthenticated.' }
+    }
+
+    try {
+      const { error } = await supabase
+        .from('profiles')
+        .update({
+          username: username.toLowerCase().trim(),
+          preferred_currency: preferredCurrency,
+          account_status: 'trial_active',
+          onboarding_completed: true,
+        })
+        .eq('id', user.id)
+
+      if (error) throw error
+
+      await refreshProfile()
+      return { success: true }
+    } catch (err: unknown) {
+      const message = err instanceof Error ? err.message : 'Failed to activate trial.'
+      return { success: false, error: message }
+    }
+  }
+
+  const isAdmin = profile?.role === 'admin'
+  const accountStatus: AccountStatus = profile?.account_status || 'onboarding_required'
+  const isOnboarded = Boolean(profile?.onboarding_completed && accountStatus !== 'onboarding_required')
+
   return (
     <AuthContext.Provider
       value={{
@@ -103,8 +147,12 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         session,
         loading,
         isConfigured: isSupabaseConfigured,
+        isAdmin,
+        accountStatus,
+        isOnboarded,
         signOut,
         refreshProfile,
+        claimTrial,
       }}
     >
       {children}

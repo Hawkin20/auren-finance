@@ -1,5 +1,15 @@
 export type CurrencyCode = 'PHP' | 'USD' | 'EUR' | 'SGD' | 'JPY' | 'GBP'
 
+export type UserRole = 'user' | 'admin'
+
+export type AccountStatus =
+  | 'onboarding_required'
+  | 'trial_active'
+  | 'active'
+  | 'expired'
+  | 'suspended'
+  | 'pending_review'
+
 export interface UserProfile {
   id: string
   email: string
@@ -7,6 +17,20 @@ export interface UserProfile {
   username: string
   preferred_currency: CurrencyCode
   secondary_currency: CurrencyCode
+  role: UserRole
+  account_status: AccountStatus
+  trial_ends_at?: string | null
+  onboarding_completed: boolean
+  created_at: string
+  updated_at?: string
+}
+
+export interface AuditLog {
+  id: string
+  actor_id?: string | null
+  action: string
+  target_id?: string | null
+  metadata?: Record<string, unknown>
   created_at: string
 }
 

@@ -8,8 +8,10 @@ import {
   Calendar,
   Clock,
   Settings,
+  ShieldCheck,
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
+import { useAuth } from '@/context/AuthContext'
 
 interface SidebarProps {
   className?: string
@@ -27,6 +29,11 @@ const navItems = [
 
 export const Sidebar: React.FC<SidebarProps> = ({ className }) => {
   const location = useLocation()
+  const { isAdmin } = useAuth()
+
+  const allNavItems = isAdmin
+    ? [...navItems, { label: 'Admin Console', icon: ShieldCheck, path: '/admin' }]
+    : navItems
 
   return (
     <aside
@@ -58,7 +65,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ className }) => {
 
         {/* Navigation Links */}
         <nav className="space-y-1">
-          {navItems.map((item) => {
+          {allNavItems.map((item) => {
             const Icon = item.icon
             const isActive = location.pathname === item.path
             return (
