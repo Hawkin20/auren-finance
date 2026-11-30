@@ -122,6 +122,20 @@ export const Sidebar: React.FC<SidebarProps> = ({ className }) => {
             Live
           </span>
         </div>
+
+        {/* Creator Credits */}
+        <div className="pt-2 border-t border-slate-100 text-center px-1">
+          <span className="text-[10px] text-slate-400 block leading-tight">
+            Created by
+          </span>
+          <a
+            href="mailto:vincentecaldre25@gmail.com"
+            className="text-[11px] font-bold text-slate-700 hover:text-primary-accent transition-colors block truncate mt-0.5"
+            title="vincentecaldre25@gmail.com"
+          >
+            Vincent Paul Ecaldre
+          </a>
+        </div>
       </div>
     </aside>
   )

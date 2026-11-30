@@ -31,8 +31,31 @@ export const AppLayout: React.FC = () => {
       {/* Main Content Area */}
       <div className="flex-1 flex flex-col min-w-0">
         <Navbar onToggleSidebar={() => setMobileSidebarOpen(!mobileSidebarOpen)} />
-        <main className="flex-1 p-4 sm:p-6 lg:p-8 max-w-7xl w-full mx-auto pb-24 lg:pb-8">
+        <main className="flex-1 p-4 sm:p-6 lg:p-8 max-w-7xl w-full mx-auto pb-24 lg:pb-12 flex flex-col justify-between">
           <Outlet />
+
+          {/* Elegant Footer Credits */}
+          <footer className="mt-14 pt-6 border-t border-slate-200/60 text-center text-xs text-slate-400 space-y-1.5 select-none">
+            <p className="font-extrabold text-slate-600 tracking-wider text-[11px] uppercase">
+              AUREN FINANCE <span className="text-primary-accent">•</span> WORK. LIFE. IN BALANCE.
+            </p>
+            <p className="text-[11px] text-slate-500">
+              Crafted with care by{' '}
+              <a
+                href="mailto:vincentecaldre25@gmail.com"
+                className="font-bold text-slate-700 hover:text-primary-accent transition-colors underline decoration-slate-300 underline-offset-2"
+              >
+                Vincent Paul Ecaldre
+              </a>
+              {' '}&bull;{' '}
+              <a
+                href="mailto:vincentecaldre25@gmail.com"
+                className="text-primary-accent hover:underline font-medium"
+              >
+                vincentecaldre25@gmail.com
+              </a>
+            </p>
+          </footer>
         </main>
 
         {/* Mobile Bottom Navigation with Floating Record Button */}

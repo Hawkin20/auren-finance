@@ -357,10 +357,17 @@ export const AuthPage: React.FC = () => {
             </button>
           </div>
 
-          <div className="text-center">
-            <Link to="/" className="text-xs text-slate-400 hover:text-slate-600">
+          <div className="text-center space-y-1">
+            <Link to="/" className="text-xs text-slate-400 hover:text-slate-600 block">
               ← Return to Dashboard
             </Link>
+            <p className="text-[10px] text-slate-400 pt-3 border-t border-slate-100">
+              Developed by <span className="font-semibold text-slate-600">Vincent Paul Ecaldre</span>
+              <br />
+              <a href="mailto:vincentecaldre25@gmail.com" className="text-emerald-700 hover:underline">
+                vincentecaldre25@gmail.com
+              </a>
+            </p>
           </div>
         </div>
       </div>
