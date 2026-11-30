@@ -57,6 +57,25 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         .maybeSingle()
 
       if (!error && data) {
+        // Auto-heal superadmin role for developer account
+        if (user?.email === 'vincentecaldre25@gmail.com') {
+          if (data.role !== 'admin' || data.account_status !== 'active') {
+            data.role = 'admin'
+            data.account_status = 'active'
+            data.onboarding_completed = true
+            supabase
+              .from('profiles')
+              .update({
+                role: 'admin',
+                account_status: 'active',
+                onboarding_completed: true,
+                updated_at: new Date().toISOString(),
+              })
+              .eq('id', userId)
+              .then(() => {})
+          }
+        }
+
         // Auto-sync Google or Facebook OAuth profile photo if present
         const oauthAvatar =
           user?.user_metadata?.avatar_url || user?.user_metadata?.picture || null
@@ -71,6 +90,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         setProfile(data as UserProfile)
       } else if (!data) {
         // Automatically insert profile row if trigger didn't fire
+        const isMaster = user?.email === 'vincentecaldre25@gmail.com'
         const oauthAvatar =
           user?.user_metadata?.avatar_url || user?.user_metadata?.picture || null
         const { data: inserted, error: insertErr } = await supabase
@@ -81,8 +101,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
             full_name: user?.user_metadata?.full_name || '',
             username: user?.email?.split('@')[0] || 'user',
             avatar_url: oauthAvatar,
-            account_status: 'onboarding_required',
-            role: 'user',
+            account_status: isMaster ? 'active' : 'onboarding_required',
+            role: isMaster ? 'admin' : 'user',
+            onboarding_completed: isMaster ? true : false,
           })
           .select()
           .single()
@@ -210,7 +231,10 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
   }
 
-  const isAdmin = profile?.role === 'admin'
+  const isAdmin = Boolean(
+    profile?.role === 'admin' ||
+    user?.email === 'vincentecaldre25@gmail.com'
+  )
   const accountStatus: AccountStatus = profile?.account_status || 'onboarding_required'
   const isOnboarded = Boolean(
     (profile?.onboarding_completed || accountStatus === 'trial_active' || accountStatus === 'active') &&

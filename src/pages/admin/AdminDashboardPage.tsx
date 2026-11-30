@@ -75,20 +75,26 @@ export const AdminDashboardPage: React.FC = () => {
     setErrorMessage(null)
 
     try {
-      const { error } = await supabase.rpc('admin_set_user_role', {
-        target_user_id: targetUserId,
-        new_role: newRole,
-      })
+      // 1. Try direct update first
+      const { error: updateErr } = await supabase
+        .from('profiles')
+        .update({
+          role: newRole,
+          updated_at: new Date().toISOString(),
+        })
+        .eq('id', targetUserId)
 
-      if (error) {
-        await supabase
-          .from('profiles')
-          .update({ role: newRole })
-          .eq('id', targetUserId)
+      if (updateErr) {
+        // 2. Fallback to RPC if direct update triggered trigger block
+        const { error: rpcErr } = await supabase.rpc('admin_set_user_role', {
+          target_user_id: targetUserId,
+          new_role: newRole,
+        })
+        if (rpcErr) throw updateErr || rpcErr
       }
 
       setActionMessage(`User role successfully changed to ${newRole.toUpperCase()}.`)
-      fetchAdminData()
+      await fetchAdminData()
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : 'Role update failed'
       setErrorMessage(msg)
