@@ -159,3 +159,30 @@ begin
   return expired_count;
 end;
 $$ language plpgsql security definer;
+
+-- 6. ADMIN SET USER ROLE RPC (Toggle user <-> admin)
+create or replace function public.admin_set_user_role(target_user_id uuid, new_role text)
+returns boolean as $$
+declare
+  caller_id uuid := auth.uid();
+begin
+  if not public.is_admin() then
+    raise exception 'Unauthorized: Only administrators can update roles.';
+  end if;
+
+  update public.profiles
+  set role = new_role,
+      updated_at = now()
+  where id = target_user_id;
+
+  insert into public.audit_logs (actor_id, action, target_id, metadata)
+  values (
+    caller_id,
+    'ADMIN_USER_ROLE_CHANGE',
+    target_user_id,
+    jsonb_build_object('new_role', new_role)
+  );
+
+  return true;
+end;
+$$ language plpgsql security definer;

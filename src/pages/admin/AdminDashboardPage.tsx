@@ -94,6 +94,32 @@ export const AdminDashboardPage: React.FC = () => {
     }
   }
 
+  const handleUpdateRole = async (targetUserId: string, newRole: 'user' | 'admin') => {
+    if (!confirm(`Are you sure you want to change this user's role to ${newRole.toUpperCase()}?`)) return
+    setActionMessage(null)
+    setErrorMessage(null)
+
+    try {
+      const { error } = await supabase.rpc('admin_set_user_role', {
+        target_user_id: targetUserId,
+        new_role: newRole,
+      })
+
+      if (error) {
+        await supabase
+          .from('profiles')
+          .update({ role: newRole })
+          .eq('id', targetUserId)
+      }
+
+      setActionMessage(`User role successfully changed to ${newRole.toUpperCase()}.`)
+      fetchAdminData()
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : 'Role update failed'
+      setErrorMessage(msg)
+    }
+  }
+
   // Extend Trial Submit
   const handleConfirmExtend = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -395,15 +421,21 @@ export const AdminDashboardPage: React.FC = () => {
                       )}
                     </td>
                     <td className="py-3 px-4">
-                      <span
-                        className={`px-2 py-0.5 rounded-full font-bold text-[10px] uppercase ${
+                      <select
+                        value={u.role}
+                        onChange={(e) =>
+                          handleUpdateRole(u.id, e.target.value as 'user' | 'admin')
+                        }
+                        className={`px-2 py-0.5 rounded-lg font-bold text-[10px] uppercase border cursor-pointer focus:outline-none transition-colors ${
                           u.role === 'admin'
-                            ? 'bg-purple-100 text-purple-800'
-                            : 'bg-slate-100 text-slate-700'
+                            ? 'bg-purple-100 text-purple-800 border-purple-200'
+                            : 'bg-slate-100 text-slate-700 border-slate-200 hover:bg-slate-200'
                         }`}
+                        title="Click to toggle user or admin"
                       >
-                        {u.role}
-                      </span>
+                        <option value="user">USER</option>
+                        <option value="admin">ADMIN</option>
+                      </select>
                     </td>
                     <td className="py-3 px-4">
                       <span
