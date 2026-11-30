@@ -1,17 +1,42 @@
 import React, { useState } from 'react'
 import { Outlet } from 'react-router-dom'
+import { useAuth } from '@/context/AuthContext'
 import { Sidebar } from './Sidebar'
 import { Navbar } from './Navbar'
 import { BottomNav } from './BottomNav'
 import { QuickRecordModal } from '../ui/QuickRecordModal'
 import { LogoutModal } from '../ui/LogoutModal'
+import { TrialExpiredPaywall } from '../ui/TrialExpiredPaywall'
 
 export const AppLayout: React.FC = () => {
+  const { profile, accountStatus, isAdmin } = useAuth()
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false)
   const [isQuickRecordOpen, setIsQuickRecordOpen] = useState(false)
 
+  // Check if trial has expired by date
+  const isTrialTimeUp = Boolean(
+    accountStatus === 'trial_active' &&
+    profile?.trial_expires_at &&
+    new Date(profile.trial_expires_at).getTime() < Date.now()
+  )
+
+  // Admin users are NEVER locked out; regular users lock if expired, suspended, or time is up
+  const isLocked = Boolean(
+    !isAdmin && (
+      accountStatus === 'expired' ||
+      accountStatus === 'suspended' ||
+      isTrialTimeUp
+    )
+  )
+
   return (
-    <div className="flex min-h-screen bg-theme-page text-theme-body">
+    <div className="relative min-h-screen bg-theme-page text-theme-body">
+      {/* Underlying App Layout with Blurring when Locked */}
+      <div
+        className={`flex min-h-screen transition-all duration-300 ${
+          isLocked ? 'filter blur-md pointer-events-none select-none max-h-screen overflow-hidden' : ''
+        }`}
+      >
       {/* Desktop Sidebar */}
       <Sidebar className="hidden lg:flex" />
 
@@ -86,5 +111,13 @@ export const AppLayout: React.FC = () => {
         <LogoutModal />
       </div>
     </div>
+
+    {/* Trial Expired / Suspended Blurry Paywall Modal */}
+    {isLocked && (
+      <TrialExpiredPaywall
+        reason={accountStatus === 'suspended' ? 'suspended' : 'expired'}
+      />
+    )}
+  </div>
   )
 }

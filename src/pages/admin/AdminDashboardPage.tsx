@@ -6,11 +6,13 @@ import {
   EyeOff,
   History,
   PlusCircle,
-  XCircle,
   CheckCircle2,
+  Crown,
+  Ban,
+  Clock,
 } from 'lucide-react'
 import { supabase } from '@/lib/supabase'
-import type { UserProfile, AuditLog, AccountStatus } from '@/types'
+import type { UserProfile, AuditLog } from '@/types'
 
 export const AdminDashboardPage: React.FC = () => {
   const [users, setUsers] = useState<UserProfile[]>([])
@@ -67,33 +69,6 @@ export const AdminDashboardPage: React.FC = () => {
     fetchAdminData()
   }, [])
 
-  const handleUpdateStatus = async (targetUserId: string, newStatus: AccountStatus) => {
-    if (!confirm(`Are you sure you want to change user status to ${newStatus}?`)) return
-    setActionMessage(null)
-    setErrorMessage(null)
-
-    try {
-      const { error } = await supabase.rpc('admin_set_user_status', {
-        target_user_id: targetUserId,
-        new_status: newStatus,
-      })
-
-      if (error) {
-        // Fallback update
-        await supabase
-          .from('profiles')
-          .update({ account_status: newStatus })
-          .eq('id', targetUserId)
-      }
-
-      setActionMessage(`User account status updated to ${newStatus}.`)
-      fetchAdminData()
-    } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : 'Status update failed'
-      setErrorMessage(msg)
-    }
-  }
-
   const handleUpdateRole = async (targetUserId: string, newRole: 'user' | 'admin') => {
     if (!confirm(`Are you sure you want to change this user's role to ${newRole.toUpperCase()}?`)) return
     setActionMessage(null)
@@ -116,6 +91,94 @@ export const AdminDashboardPage: React.FC = () => {
       fetchAdminData()
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : 'Role update failed'
+      setErrorMessage(msg)
+    }
+  }
+
+  // Grant Permanent Access (Lifetime Unlocked)
+  const handleGrantPermanent = async (targetUserId: string, targetEmail: string) => {
+    if (
+      !confirm(
+        `Are you sure you want to grant PERMANENT FULL ACCESS to ${targetEmail}? They will have lifetime access without trial expiration.`
+      )
+    )
+      return
+    setActionMessage(null)
+    setErrorMessage(null)
+
+    try {
+      await supabase
+        .from('profiles')
+        .update({
+          account_status: 'active',
+          trial_expires_at: null,
+          trial_ends_at: null,
+          onboarding_completed: true,
+          updated_at: new Date().toISOString(),
+        })
+        .eq('id', targetUserId)
+
+      setActionMessage(`🎉 Granted PERMANENT FULL ACCESS to ${targetEmail}!`)
+      fetchAdminData()
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : 'Failed to grant permanent access'
+      setErrorMessage(msg)
+    }
+  }
+
+  // Deactivate / Expire Access (Lock with Contact Screen)
+  const handleDeactivateTrial = async (targetUserId: string, targetEmail: string) => {
+    if (
+      !confirm(
+        `Are you sure you want to DEACTIVATE / EXPIRE access for ${targetEmail}? They will immediately be locked out with the contact screen.`
+      )
+    )
+      return
+    setActionMessage(null)
+    setErrorMessage(null)
+
+    try {
+      await supabase
+        .from('profiles')
+        .update({
+          account_status: 'expired',
+          trial_expires_at: new Date(Date.now() - 1000).toISOString(),
+          updated_at: new Date().toISOString(),
+        })
+        .eq('id', targetUserId)
+
+      setActionMessage(`🔒 Deactivated access for ${targetEmail}. User is now locked with contact paywall.`)
+      fetchAdminData()
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : 'Failed to deactivate access'
+      setErrorMessage(msg)
+    }
+  }
+
+  // Reset to fresh 14-day trial
+  const handleReset14Days = async (targetUserId: string, targetEmail: string) => {
+    if (!confirm(`Reset ${targetEmail} to a fresh 14-day free trial?`)) return
+    setActionMessage(null)
+    setErrorMessage(null)
+
+    try {
+      const expiry = new Date(Date.now() + 14 * 24 * 3600 * 1000)
+      await supabase
+        .from('profiles')
+        .update({
+          account_status: 'trial_active',
+          trial_started_at: new Date().toISOString(),
+          trial_expires_at: expiry.toISOString(),
+          trial_ends_at: expiry.toISOString(),
+          onboarding_completed: true,
+          updated_at: new Date().toISOString(),
+        })
+        .eq('id', targetUserId)
+
+      setActionMessage(`⏱️ Reset 14-day free trial for ${targetEmail}.`)
+      fetchAdminData()
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : 'Failed to reset trial'
       setErrorMessage(msg)
     }
   }
@@ -225,6 +288,25 @@ export const AdminDashboardPage: React.FC = () => {
 
   // Format remaining time
   const formatRemainingTrial = (u: UserProfile) => {
+    if (u.account_status === 'active') {
+      return (
+        <span className="text-emerald-700 font-bold inline-flex items-center gap-1 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200">
+          <Crown className="w-3 h-3 text-amber-500 fill-amber-400" />
+          <span>Lifetime Permanent</span>
+        </span>
+      )
+    }
+    if (u.account_status === 'expired') {
+      return (
+        <span className="text-rose-600 font-bold inline-flex items-center gap-1 bg-rose-50 px-2 py-0.5 rounded-full border border-rose-200">
+          <Ban className="w-3 h-3" />
+          <span>Locked / Expired</span>
+        </span>
+      )
+    }
+    if (u.account_status === 'suspended') {
+      return <span className="text-rose-700 font-bold">Suspended</span>
+    }
     if (u.account_status !== 'trial_active') {
       return <span className="text-slate-400 capitalize">{u.account_status.replace('_', ' ')}</span>
     }
@@ -234,7 +316,7 @@ export const AdminDashboardPage: React.FC = () => {
     const expiry = new Date(u.trial_expires_at || u.trial_ends_at!).getTime()
     const diff = expiry - Date.now()
     if (diff <= 0) {
-      return <span className="text-rose-600 font-bold">Expired</span>
+      return <span className="text-rose-600 font-bold">Expired (Time Up)</span>
     }
     const days = Math.floor(diff / (1000 * 60 * 60 * 24))
     const hours = Math.floor((diff / (1000 * 60 * 60)) % 24)
@@ -461,51 +543,57 @@ export const AdminDashboardPage: React.FC = () => {
                         : 'None'}
                     </td>
                     <td className="py-3 px-4 text-right">
-                      <div className="flex items-center justify-end gap-1.5">
-                        {/* Trial Controls */}
+                      <div className="flex items-center justify-end gap-1.5 flex-wrap">
+                        {/* 1. Permanent Access Action */}
+                        {u.account_status !== 'active' ? (
+                          <button
+                            onClick={() => handleGrantPermanent(u.id, u.email)}
+                            className="px-2.5 py-1 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white text-[10px] font-bold flex items-center gap-1 shadow-xs transition-colors"
+                            title="Grant Permanent Full Access"
+                          >
+                            <Crown className="w-3 h-3 text-amber-300 fill-amber-300" />
+                            <span>Make Permanent</span>
+                          </button>
+                        ) : (
+                          <span className="px-2 py-0.5 rounded-md bg-emerald-100 text-emerald-800 font-bold text-[10px] flex items-center gap-1 border border-emerald-200">
+                            <Crown className="w-3 h-3 text-emerald-700 fill-emerald-600" />
+                            <span>Permanent</span>
+                          </span>
+                        )}
+
+                        {/* 2. Extend Trial Action */}
                         <button
                           onClick={() => {
                             setExtendingUser(u)
                             setExtendDays('7')
                             setExtendReason('')
                           }}
-                          className="px-2 py-1 rounded bg-blue-50 text-blue-700 hover:bg-blue-100 text-[10px] font-semibold flex items-center gap-1"
+                          className="px-2 py-1 rounded-lg bg-blue-50 text-blue-700 hover:bg-blue-100 border border-blue-200 text-[10px] font-semibold flex items-center gap-1 transition-colors"
                           title="Extend trial duration"
                         >
                           <PlusCircle className="w-3 h-3" />
-                          <span>Extend</span>
+                          <span>+Days</span>
                         </button>
 
-                        {u.account_status === 'trial_active' && (
-                          <button
-                            onClick={() => {
-                              setRevokingUser(u)
-                              setRevokeReason('')
-                            }}
-                            className="px-2 py-1 rounded bg-amber-50 text-amber-700 hover:bg-amber-100 text-[10px] font-semibold flex items-center gap-1"
-                            title="Revoke active trial"
-                          >
-                            <XCircle className="w-3 h-3" />
-                            <span>Revoke</span>
-                          </button>
-                        )}
+                        {/* 3. Reset 14 Days Action */}
+                        <button
+                          onClick={() => handleReset14Days(u.id, u.email)}
+                          className="px-2 py-1 rounded-lg bg-slate-100 text-slate-700 hover:bg-slate-200 border border-slate-200 text-[10px] font-semibold flex items-center gap-1 transition-colors"
+                          title="Reset to fresh 14-day free trial"
+                        >
+                          <Clock className="w-3 h-3" />
+                          <span>Reset 14d</span>
+                        </button>
 
-                        {/* Status Toggle */}
-                        {u.account_status !== 'suspended' ? (
+                        {/* 4. Deactivate / Expire Action */}
+                        {u.account_status !== 'expired' && (
                           <button
-                            onClick={() => handleUpdateStatus(u.id, 'suspended')}
-                            className="px-2 py-1 rounded bg-rose-50 text-rose-700 hover:bg-rose-100 text-[10px] font-semibold"
-                            title="Suspend account"
+                            onClick={() => handleDeactivateTrial(u.id, u.email)}
+                            className="px-2 py-1 rounded-lg bg-rose-50 text-rose-700 hover:bg-rose-100 border border-rose-200 text-[10px] font-bold flex items-center gap-1 transition-colors"
+                            title="Deactivate / Expire Trial (Locks User with Paywall)"
                           >
-                            Suspend
-                          </button>
-                        ) : (
-                          <button
-                            onClick={() => handleUpdateStatus(u.id, 'trial_active')}
-                            className="px-2 py-1 rounded bg-emerald-50 text-emerald-700 hover:bg-emerald-100 text-[10px] font-semibold"
-                            title="Restore account"
-                          >
-                            Restore
+                            <Ban className="w-3 h-3" />
+                            <span>Deactivate</span>
                           </button>
                         )}
                       </div>
