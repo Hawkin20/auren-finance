@@ -4,6 +4,7 @@ import { AppLayout } from './components/layout/AppLayout'
 import { DashboardPage } from './pages/DashboardPage'
 import { WalletsPage } from './pages/WalletsPage'
 import { TransactionsPage } from './pages/TransactionsPage'
+import { BudgetsPage } from './pages/BudgetsPage'
 import { SettingsPage } from './pages/SettingsPage'
 import { AuthPage } from './pages/AuthPage'
 import { OnboardingPage } from './pages/OnboardingPage'
@@ -61,17 +62,7 @@ export function App() {
               <Route path="dashboard" element={<Navigate to="/" replace />} />
               <Route path="wallets" element={<WalletsPage />} />
               <Route path="transactions" element={<TransactionsPage />} />
-              <Route
-                path="budgets"
-                element={
-                  <PlaceholderPage
-                    title="Budgets & Goals"
-                    subtitle="Manage monthly category spending limits and savings goals"
-                    phaseNumber={5}
-                    description="Dito ise-set ang maximum na budget sa kuryente, tubig, grocery, at savings goals para kay Mama."
-                  />
-                }
-              />
+              <Route path="budgets" element={<BudgetsPage />} />
               <Route
                 path="work"
                 element={

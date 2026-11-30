@@ -62,3 +62,63 @@ export interface Transaction {
   to_wallet_id?: string // for transfers
   created_at?: string
 }
+
+export interface Budget {
+  id: string
+  user_id: string
+  category: string
+  amount_limit: number
+  currency: CurrencyCode
+  period: 'weekly' | 'monthly' | 'yearly'
+  created_at?: string
+}
+
+export interface SavingsGoal {
+  id: string
+  user_id: string
+  name: string
+  target_amount: number
+  current_amount: number
+  currency: CurrencyCode
+  target_date?: string | null
+  is_completed?: boolean
+  created_at?: string
+}
+
+export interface Bill {
+  id: string
+  user_id: string
+  name: string
+  amount: number
+  currency: CurrencyCode
+  due_date: string
+  recurrence: 'weekly' | 'monthly' | 'yearly' | 'once'
+  category: string
+  is_paid: boolean
+  created_at?: string
+}
+
+export interface Job {
+  id: string
+  user_id: string
+  employer_name: string
+  job_title: string
+  pay_type: 'hourly' | 'daily' | 'monthly'
+  rate: number
+  currency: CurrencyCode
+  created_at?: string
+}
+
+export interface AttendanceRecord {
+  id: string
+  user_id: string
+  job_id?: string | null
+  date: string
+  clock_in?: string | null
+  clock_out?: string | null
+  break_minutes: number
+  total_hours: number
+  estimated_earnings: number
+  notes?: string | null
+  created_at?: string
+}
