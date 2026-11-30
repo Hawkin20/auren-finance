@@ -1,76 +1,68 @@
-﻿import { useState } from 'react';
-import { AppLayout } from './components/layout/AppLayout';
-import { LoginPage } from './components/auth/LoginPage';
-import { StatCard, Card } from './components/ui/Card';
-import { Button } from './components/ui/Button';
-import { Wallet, ArrowUpRight, TrendingUp, ShieldCheck } from 'lucide-react';
+import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom'
+import { AuthProvider } from './context/AuthContext'
+import { AppLayout } from './components/layout/AppLayout'
+import { DashboardPage } from './pages/DashboardPage'
+import { WalletsPage } from './pages/WalletsPage'
+import { TransactionsPage } from './pages/TransactionsPage'
+import { SettingsPage } from './pages/SettingsPage'
+import { AuthPage } from './pages/AuthPage'
+import { PlaceholderPage } from './pages/PlaceholderPage'
 
-export default function App() {
-  const [isAuthenticated, setIsAuthenticated] = useState(false);
-  const [activeTab, setActiveTab] = useState('dashboard');
-
-  if (!isAuthenticated) {
-    return <LoginPage onLoginSuccess={() => setIsAuthenticated(true)} />;
-  }
-
+export function App() {
   return (
-    <AppLayout currentTab={activeTab} onSelectTab={setActiveTab}>
-      <div className="space-y-6">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-auren-surface p-6 rounded-xl border border-auren-border">
-          <div>
-            <h1 className="text-xl font-semibold text-auren-charcoal">Welcome to AUREN Finance</h1>
-            <p className="text-xs text-auren-muted mt-1">
-              Phase 1 Design System & Shell is active. Work, earnings, and expenses modules are queued for Phase 2–11.
-            </p>
-          </div>
-          <div className="flex items-center gap-2">
-            <Button variant="outline" size="sm" onClick={() => setIsAuthenticated(false)}>
-              Sign Out
-            </Button>
-            <Button size="sm">
-              <ShieldCheck size={16} /> Verified Shell
-            </Button>
-          </div>
-        </div>
+    <AuthProvider>
+      <BrowserRouter>
+        <Routes>
+          {/* Standalone Auth Screen */}
+          <Route path="/auth" element={<AuthPage />} />
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-          <StatCard
-            label="Total Balance"
-            value="₱ 142,500.00"
-            subValue="Across 3 accounts"
-            icon={<Wallet size={18} />}
-            trend={{ value: "+12.4%", positive: true }}
-          />
-          <StatCard
-            label="Monthly Earnings"
-            value="₱ 45,000.00"
-            subValue="Expected by 15th"
-            icon={<ArrowUpRight size={18} />}
-            trend={{ value: "+5.1%", positive: true }}
-          />
-          <StatCard
-            label="Monthly Expenses"
-            value="₱ 18,240.00"
-            subValue="40.5% of budget"
-            icon={<TrendingUp size={18} />}
-            trend={{ value: "-2.3%", positive: false }}
-          />
-          <StatCard
-            label="Savings Target"
-            value="₱ 80,000.00"
-            subValue="85% reached"
-            icon={<Wallet size={18} />}
-            trend={{ value: "+8.0%", positive: true }}
-          />
-        </div>
+          {/* Main App Layout */}
+          <Route path="/" element={<AppLayout />}>
+            <Route index element={<DashboardPage />} />
+            <Route path="wallets" element={<WalletsPage />} />
+            <Route path="transactions" element={<TransactionsPage />} />
+            <Route
+              path="budgets"
+              element={
+                <PlaceholderPage
+                  title="Budgets & Goals"
+                  subtitle="Manage monthly category spending limits and savings goals"
+                  phaseNumber={5}
+                  description="Dito ise-set ang maximum na budget sa kuryente, tubig, grocery, at savings goals para kay Mama."
+                />
+              }
+            />
+            <Route
+              path="work"
+              element={
+                <PlaceholderPage
+                  title="Work & Attendance Tracking"
+                  subtitle="Track shift hours, clock-ins, breaks, and overtime"
+                  phaseNumber={6}
+                  description="Attendance tracker para sa shifts at oras ng trabaho para automated ang computation ng sahod."
+                />
+              }
+            />
+            <Route
+              path="calendar"
+              element={
+                <PlaceholderPage
+                  title="Calendar & Due Dates"
+                  subtitle="Track bills due dates, paydays, and family milestones"
+                  phaseNumber={8}
+                  description="Araw-araw na kalendaryo para sa bayaran ng kuryente, tubig, upa, at sahod."
+                />
+              }
+            />
+            <Route path="settings" element={<SettingsPage />} />
+          </Route>
 
-        <Card>
-          <h3 className="text-sm font-semibold text-auren-charcoal mb-2">Phase 1 Complete — Ready for Data Integration</h3>
-          <p className="text-xs text-auren-muted leading-relaxed">
-            Naka-mount na ang responsive navigation shell, brand styling, at reusable component system. Nakakonekta na rin ang project natin sa live Supabase database at Netlify.
-          </p>
-        </Card>
-      </div>
-    </AppLayout>
-  );
+          {/* Catch-all redirect */}
+          <Route path="*" element={<Navigate to="/" replace />} />
+        </Routes>
+      </BrowserRouter>
+    </AuthProvider>
+  )
 }
+
+export default App
