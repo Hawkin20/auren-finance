@@ -1,26 +1,49 @@
 {
   "short_name": "AUREN",
   "name": "AUREN Finance",
-  "description": "Work. Life. In Balance. Premium personal finance and work hours management.",
+  "description": "Work. Life. In Balance. Premium personal finance, multi-wallet cash flow, and work hours management platform.",
   "start_url": "/",
   "id": "/",
+  "scope": "/",
   "display": "standalone",
   "background_color": "#0E3322",
   "theme_color": "#1B5E3F",
   "orientation": "portrait",
-  "scope": "/",
+  "prefer_related_applications": false,
   "icons": [
     {
-      "src": "/favicon.svg",
-      "sizes": "48x48 72x72 96x96 128x128 192x192 256x256",
-      "type": "image/svg+xml",
+      "src": "/pwa-192x192.png",
+      "sizes": "192x192",
+      "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "/auren-app-icon.svg",
-      "sizes": "512x512 1024x1024",
-      "type": "image/svg+xml",
-      "purpose": "any maskable"
+      "src": "/pwa-512x512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/pwa-512x512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "screenshots": [
+    {
+      "src": "/screenshot-desktop.png",
+      "sizes": "1280x720",
+      "type": "image/png",
+      "form_factor": "wide",
+      "label": "AUREN Finance Desktop Dashboard"
+    },
+    {
+      "src": "/screenshot-mobile.png",
+      "sizes": "720x1280",
+      "type": "image/png",
+      "form_factor": "narrow",
+      "label": "AUREN Finance Mobile View"
     }
   ],
   "categories": ["finance", "productivity", "utilities"]
