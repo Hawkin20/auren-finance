@@ -32,7 +32,7 @@ const CATEGORIES = {
 }
 
 export const TransactionsPage: React.FC = () => {
-  const { user, isConfigured } = useAuth()
+  const { user, profile, isConfigured } = useAuth()
   const [transactions, setTransactions] = useState<Transaction[]>([])
   const [wallets, setWallets] = useState<Wallet[]>([])
   const [filterType, setFilterType] = useState<string>('all')
@@ -102,51 +102,51 @@ export const TransactionsPage: React.FC = () => {
     }
 
     if (!walletId) {
-      setErrorMsg('Please select or create a wallet first.')
+      setErrorMsg('Please select a wallet to record this transaction against.')
       return
     }
 
-    if (!isConfigured || !user) {
-      setErrorMsg('Supabase is not configured yet. Credentials required in .env.')
+    const selectedWallet = wallets.find((w) => w.id === walletId)
+    if (!selectedWallet) {
+      setErrorMsg('Selected wallet is invalid.')
       return
     }
 
     setSubmitting(true)
     try {
-      const selectedWallet = wallets.find((w) => w.id === walletId)
-      const currency = selectedWallet?.currency || 'PHP'
-
-      // 1. Insert Transaction
-      const { error: transError } = await supabase.from('transactions').insert({
-        user_id: user.id,
+      // 1. Insert transaction
+      const { error: txError } = await supabase.from('transactions').insert({
+        user_id: user!.id,
         wallet_id: walletId,
         type,
         amount: numAmount,
-        currency,
+        currency: selectedWallet.currency,
         category,
-        description: description.trim(),
+        description: description.trim() || category,
         date,
       })
 
-      if (transError) throw transError
+      if (txError) throw txError
 
-      // 2. Update Wallet balance
-      if (selectedWallet) {
-        const delta = type === 'income' ? numAmount : -numAmount
-        const newBalance = Number(selectedWallet.balance) + delta
+      // 2. Synchronize wallet balance
+      const currentBalance = Number(selectedWallet.balance) || 0
+      const newBalance =
+        type === 'income' ? currentBalance + numAmount : currentBalance - numAmount
 
-        await supabase
-          .from('wallets')
-          .update({ balance: newBalance })
-          .eq('id', walletId)
-      }
+      const { error: walletError } = await supabase
+        .from('wallets')
+        .update({ balance: newBalance })
+        .eq('id', walletId)
 
+      if (walletError) throw walletError
+
+      // Reset form
       setAmount('')
       setDescription('')
       setIsModalOpen(false)
       fetchData()
     } catch (err: unknown) {
-      const message = err instanceof Error ? err.message : 'Failed to save transaction'
+      const message = err instanceof Error ? err.message : 'Failed to record transaction'
       setErrorMsg(message)
     } finally {
       setSubmitting(false)
@@ -154,48 +154,122 @@ export const TransactionsPage: React.FC = () => {
   }
 
   const handleDeleteTransaction = async (tx: Transaction) => {
-    if (!confirm('Are you sure you want to delete this transaction?')) return
+    if (!confirm('Are you sure you want to delete this transaction record?')) return
     if (!isConfigured || !user) return
 
     try {
-      // Revert wallet balance
+      // 1. Revert wallet balance
       const wallet = wallets.find((w) => w.id === tx.wallet_id)
       if (wallet) {
-        const revertDelta = tx.type === 'income' ? -Number(tx.amount) : Number(tx.amount)
-        const updatedBalance = Number(wallet.balance) + revertDelta
-        await supabase.from('wallets').update({ balance: updatedBalance }).eq('id', wallet.id)
+        const currentBalance = Number(wallet.balance) || 0
+        const revertedBalance =
+          tx.type === 'income'
+            ? currentBalance - Number(tx.amount)
+            : currentBalance + Number(tx.amount)
+
+        await supabase.from('wallets').update({ balance: revertedBalance }).eq('id', tx.wallet_id)
       }
 
+      // 2. Delete transaction row
       const { error } = await supabase.from('transactions').delete().eq('id', tx.id)
       if (error) throw error
+
       fetchData()
     } catch (err) {
       console.warn('Error deleting transaction:', err)
     }
   }
 
-  const filteredTransactions = transactions.filter((tx) => {
+  const filteredTransactions = transactions.filter((t) => {
     if (filterType === 'all') return true
-    return tx.type === filterType
+    return t.type === filterType
   })
+
+  const totalIncome = transactions
+    .filter((t) => t.type === 'income')
+    .reduce((sum, t) => sum + Number(t.amount || 0), 0)
+
+  const totalExpense = transactions
+    .filter((t) => t.type === 'expense')
+    .reduce((sum, t) => sum + Number(t.amount || 0), 0)
+
+  const currencySymbol = profile?.preferred_currency === 'USD' ? '$' : '₱'
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white p-6 rounded-2xl border border-slate-200/80 shadow-xs">
+      {/* Top Header */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-theme-card p-6 rounded-2xl border border-theme shadow-xs">
         <div>
-          <h1 className="text-xl sm:text-2xl font-bold text-slate-900">Transactions</h1>
+          <div className="flex items-center gap-2">
+            <span className="text-[11px] font-bold text-primary-accent tracking-wider uppercase">
+              Financial Activity
+            </span>
+          </div>
+          <h1 className="text-xl sm:text-2xl font-bold text-slate-900 mt-1">Money Flow</h1>
           <p className="text-xs text-slate-500 mt-0.5">
-            Record, categorize, and monitor all money in and money out.
+            Real-time record of all money in and money out across all your wallets.
           </p>
         </div>
 
         <button
           onClick={() => setIsModalOpen(true)}
-          className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-semibold shadow-sm shadow-emerald-700/20 transition-colors"
+          className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-primary-accent text-white text-xs font-semibold shadow-primary-accent transition-colors"
         >
           <Plus className="w-3.5 h-3.5" />
-          <span>Add Transaction</span>
+          <span>Record Money</span>
         </button>
+      </div>
+
+      {/* Summary KPI Cards */}
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        {/* Money In */}
+        <div className="p-4 rounded-xl bg-theme-card border border-theme shadow-xs space-y-1">
+          <div className="flex items-center justify-between text-xs text-slate-500 font-medium">
+            <span>Money In (Income)</span>
+            <div className="p-1.5 rounded-lg bg-emerald-50 text-emerald-700">
+              <ArrowDownLeft className="w-3.5 h-3.5" />
+            </div>
+          </div>
+          <div className="text-xl font-bold text-emerald-700">
+            +{currencySymbol}
+            {totalIncome.toLocaleString('en-US', { minimumFractionDigits: 2 })}
+          </div>
+          <div className="text-[10px] text-slate-400">Total received across all wallets</div>
+        </div>
+
+        {/* Money Out */}
+        <div className="p-4 rounded-xl bg-theme-card border border-theme shadow-xs space-y-1">
+          <div className="flex items-center justify-between text-xs text-slate-500 font-medium">
+            <span>Money Out (Expenses)</span>
+            <div className="p-1.5 rounded-lg bg-rose-50 text-rose-600">
+              <ArrowUpRight className="w-3.5 h-3.5" />
+            </div>
+          </div>
+          <div className="text-xl font-bold text-rose-600">
+            -{currencySymbol}
+            {totalExpense.toLocaleString('en-US', { minimumFractionDigits: 2 })}
+          </div>
+          <div className="text-[10px] text-slate-400">Total spent across all wallets</div>
+        </div>
+
+        {/* Net Flow */}
+        <div className="p-4 rounded-xl bg-theme-card border border-theme shadow-xs space-y-1">
+          <div className="flex items-center justify-between text-xs text-slate-500 font-medium">
+            <span>Net Balance</span>
+            <div className="p-1.5 rounded-lg bg-blue-50 text-blue-700">
+              <Plus className="w-3.5 h-3.5" />
+            </div>
+          </div>
+          <div
+            className={`text-xl font-bold ${
+              totalIncome - totalExpense >= 0 ? 'text-slate-900' : 'text-rose-600'
+            }`}
+          >
+            {currencySymbol}
+            {(totalIncome - totalExpense).toLocaleString('en-US', { minimumFractionDigits: 2 })}
+          </div>
+          <div className="text-[10px] text-slate-400">Net savings remaining</div>
+        </div>
       </div>
 
       {/* Filter Tabs */}
@@ -205,7 +279,7 @@ export const TransactionsPage: React.FC = () => {
           className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors ${
             filterType === 'all'
               ? 'bg-slate-900 text-white'
-              : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-50'
+              : 'bg-theme-card border border-theme text-slate-600 hover:bg-slate-50'
           }`}
         >
           All ({transactions.length})
@@ -215,35 +289,39 @@ export const TransactionsPage: React.FC = () => {
           className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors ${
             filterType === 'income'
               ? 'bg-emerald-700 text-white'
-              : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-50'
+              : 'bg-theme-card border border-theme text-slate-600 hover:bg-slate-50'
           }`}
         >
-          Income ({transactions.filter((t) => t.type === 'income').length})
+          Money In ({transactions.filter((t) => t.type === 'income').length})
         </button>
         <button
           onClick={() => setFilterType('expense')}
           className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors ${
             filterType === 'expense'
               ? 'bg-rose-600 text-white'
-              : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-50'
+              : 'bg-theme-card border border-theme text-slate-600 hover:bg-slate-50'
           }`}
         >
-          Expenses ({transactions.filter((t) => t.type === 'expense').length})
+          Money Out ({transactions.filter((t) => t.type === 'expense').length})
         </button>
       </div>
 
-      {/* Transactions Table / List */}
-      <div className="bg-white rounded-2xl border border-slate-200/80 divide-y divide-slate-100 overflow-hidden shadow-xs">
+      {/* Transactions List */}
+      <div className="bg-theme-card rounded-2xl border border-theme divide-y divide-slate-100 overflow-hidden shadow-xs">
         {filteredTransactions.length === 0 ? (
-          <div className="p-8 text-center space-y-3">
-            <Calendar className="w-10 h-10 text-slate-300 mx-auto" />
-            <h3 className="text-sm font-bold text-slate-800">No Transactions Found</h3>
-            <p className="text-xs text-slate-500 max-w-sm mx-auto">
-              Simulang i-record ang bawat pumasok o lumabas na pera para malinaw ang gastusin ni Mama.
-            </p>
+          <div className="p-10 text-center space-y-3">
+            <div className="w-12 h-12 rounded-2xl bg-slate-50 flex items-center justify-center mx-auto text-slate-400">
+              <Calendar className="w-6 h-6" />
+            </div>
+            <div>
+              <h3 className="text-sm font-bold text-slate-900">Your activity will appear here</h3>
+              <p className="text-xs text-slate-500 max-w-sm mx-auto mt-1">
+                Record your first income or expense to start tracking your cash flow.
+              </p>
+            </div>
             <button
               onClick={() => setIsModalOpen(true)}
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-semibold"
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-primary-accent text-white text-xs font-semibold shadow-primary-accent"
             >
               <Plus className="w-3.5 h-3.5" />
               <span>Record First Transaction</span>
@@ -293,7 +371,7 @@ export const TransactionsPage: React.FC = () => {
                       }`}
                     >
                       {tx.type === 'income' ? '+' : '-'}
-                      {tx.currency === 'USD' ? '$' : '₱'}
+                      {currencySymbol}
                       {Number(tx.amount).toLocaleString('en-US', {
                         minimumFractionDigits: 2,
                         maximumFractionDigits: 2,
@@ -316,12 +394,15 @@ export const TransactionsPage: React.FC = () => {
         )}
       </div>
 
-      {/* Add Transaction Modal */}
+      {/* Progressive Disclosure Record Modal */}
       {isModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-xs">
           <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl border border-slate-200 space-y-5">
             <div className="flex items-center justify-between">
-              <h3 className="text-base font-bold text-slate-900">Record Transaction</h3>
+              <div>
+                <h3 className="text-base font-bold text-slate-900">Record Money</h3>
+                <p className="text-xs text-slate-500">Fast, streamlined entry for income or expense.</p>
+              </div>
               <button
                 onClick={() => setIsModalOpen(false)}
                 className="text-slate-400 hover:text-slate-600 text-sm font-bold"
@@ -339,42 +420,45 @@ export const TransactionsPage: React.FC = () => {
 
             {wallets.length === 0 ? (
               <div className="p-4 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 text-xs space-y-2">
-                <p className="font-semibold">Kailangan muna ng Wallet!</p>
+                <p className="font-semibold">Wallet Required</p>
                 <p className="text-[11px]">
-                  Gumawa muna ng kahit isang wallet (Cash o E-wallet) bago mag-record ng transaction.
+                  You must create at least one wallet (Cash, GCash, Bank) before recording a transaction.
                 </p>
               </div>
             ) : (
               <form onSubmit={handleCreateTransaction} className="space-y-4">
-                {/* Type toggle */}
+                {/* 1. Money Out vs Money In Toggle */}
                 <div className="grid grid-cols-2 gap-2 p-1 bg-slate-100 rounded-xl">
                   <button
                     type="button"
                     onClick={() => setType('expense')}
-                    className={`py-1.5 text-xs font-semibold rounded-lg transition-colors ${
+                    className={`py-2 text-xs font-bold rounded-lg transition-colors flex items-center justify-center gap-1.5 ${
                       type === 'expense'
                         ? 'bg-rose-600 text-white shadow-xs'
                         : 'text-slate-600 hover:text-slate-900'
                     }`}
                   >
-                    Expense (Gastos)
+                    <ArrowUpRight className="w-3.5 h-3.5" />
+                    <span>Money Out (Expense)</span>
                   </button>
                   <button
                     type="button"
                     onClick={() => setType('income')}
-                    className={`py-1.5 text-xs font-semibold rounded-lg transition-colors ${
+                    className={`py-2 text-xs font-bold rounded-lg transition-colors flex items-center justify-center gap-1.5 ${
                       type === 'income'
                         ? 'bg-emerald-700 text-white shadow-xs'
                         : 'text-slate-600 hover:text-slate-900'
                     }`}
                   >
-                    Income (Kita/Pera)
+                    <ArrowDownLeft className="w-3.5 h-3.5" />
+                    <span>Money In (Income)</span>
                   </button>
                 </div>
 
+                {/* 2. Amount Input */}
                 <div>
                   <label className="block text-xs font-semibold text-slate-700 mb-1">
-                    Amount
+                    Amount ({currencySymbol})
                   </label>
                   <input
                     type="number"
@@ -383,14 +467,15 @@ export const TransactionsPage: React.FC = () => {
                     placeholder="0.00"
                     value={amount}
                     onChange={(e) => setAmount(e.target.value)}
-                    className="w-full px-3 py-2 text-sm font-bold border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-600"
+                    className="w-full px-3.5 py-2.5 text-lg font-extrabold border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-600"
                   />
                 </div>
 
+                {/* 3. Wallet and Date */}
                 <div className="grid grid-cols-2 gap-3">
                   <div>
                     <label className="block text-xs font-semibold text-slate-700 mb-1">
-                      Wallet
+                      Target Wallet
                     </label>
                     <select
                       value={walletId}
@@ -399,7 +484,7 @@ export const TransactionsPage: React.FC = () => {
                     >
                       {wallets.map((w) => (
                         <option key={w.id} value={w.id}>
-                          {w.name} ({w.currency} {Number(w.balance).toFixed(2)})
+                          {w.name} ({currencySymbol}{Number(w.balance).toFixed(2)})
                         </option>
                       ))}
                     </select>
@@ -419,6 +504,7 @@ export const TransactionsPage: React.FC = () => {
                   </div>
                 </div>
 
+                {/* 4. Category */}
                 <div>
                   <label className="block text-xs font-semibold text-slate-700 mb-1">
                     Category
@@ -436,19 +522,21 @@ export const TransactionsPage: React.FC = () => {
                   </select>
                 </div>
 
+                {/* 5. Optional Note */}
                 <div>
                   <label className="block text-xs font-semibold text-slate-700 mb-1">
-                    Description / Note (Optional)
+                    Note / Description (Optional)
                   </label>
                   <input
                     type="text"
-                    placeholder="e.g. Pamalengke, Grocery, Kuryente"
+                    placeholder="e.g. Groceries, Allowance, Electric bill"
                     value={description}
                     onChange={(e) => setDescription(e.target.value)}
                     className="w-full px-3 py-2 text-xs border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-600"
                   />
                 </div>
 
+                {/* Submit button */}
                 <div className="flex items-center justify-end gap-2 pt-2">
                   <button
                     type="button"
@@ -460,9 +548,9 @@ export const TransactionsPage: React.FC = () => {
                   <button
                     type="submit"
                     disabled={submitting}
-                    className="px-4 py-2 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-semibold disabled:opacity-50"
+                    className="px-4 py-2 rounded-lg bg-primary-accent text-white text-xs font-semibold shadow-xs disabled:opacity-50"
                   >
-                    {submitting ? 'Saving...' : 'Record Transaction'}
+                    {submitting ? 'Saving...' : 'Confirm Transaction'}
                   </button>
                 </div>
               </form>

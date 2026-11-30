@@ -11,6 +11,7 @@ import {
   CheckCircle2,
   PieChart as PieChartIcon,
   BarChart3,
+  Clock,
 } from 'lucide-react'
 import {
   ResponsiveContainer,
@@ -26,9 +27,9 @@ import {
 import { useAuth } from '@/context/AuthContext'
 import { supabase } from '@/lib/supabase'
 import { TrialCountdownBanner } from '@/components/ui/TrialCountdownBanner'
-import type { Wallet, Transaction, SavingsGoal, AttendanceRecord } from '@/types'
+import type { Wallet, Transaction, SavingsGoal, AttendanceRecord, Budget } from '@/types'
 
-const CHART_COLORS = ['#059669', '#10b981', '#34d399', '#6ee7b7', '#f59e0b', '#ef4444', '#8b5cf6']
+const CHART_COLORS = ['#059669', '#0284c7', '#7c3aed', '#e11d48', '#d97706', '#10b981', '#64748b']
 
 export const DashboardPage: React.FC = () => {
   const { user, profile, isConfigured, accountStatus, refreshProfile } = useAuth()
@@ -36,6 +37,7 @@ export const DashboardPage: React.FC = () => {
   const [transactions, setTransactions] = useState<Transaction[]>([])
   const [savingsGoals, setSavingsGoals] = useState<SavingsGoal[]>([])
   const [attendance, setAttendance] = useState<AttendanceRecord[]>([])
+  const [budgets, setBudgets] = useState<Budget[]>([])
   const [dateFilter, setDateFilter] = useState<'month' | 'all'>('month')
 
   const fetchData = async () => {
@@ -65,7 +67,7 @@ export const DashboardPage: React.FC = () => {
       const { data: transData } = await query
       if (transData) setTransactions(transData as Transaction[])
 
-      // 3. Fetch Savings
+      // 3. Fetch Savings Goals
       const { data: sData } = await supabase
         .from('savings_goals')
         .select('*')
@@ -80,6 +82,14 @@ export const DashboardPage: React.FC = () => {
         .eq('user_id', user.id)
 
       if (aData) setAttendance(aData as AttendanceRecord[])
+
+      // 5. Fetch Budgets (Spending Limits)
+      const { data: bData } = await supabase
+        .from('budgets')
+        .select('*')
+        .eq('user_id', user.id)
+
+      if (bData) setBudgets(bData as Budget[])
     } catch (err) {
       console.warn('Error fetching dashboard data:', err)
     }
@@ -106,13 +116,26 @@ export const DashboardPage: React.FC = () => {
 
   const currencySymbol = profile?.preferred_currency === 'USD' ? '$' : '₱'
 
-  // Chart Data 1: Income vs Expense
+  // Formatted current date
+  const todayFormatted = new Intl.DateTimeFormat('en-US', {
+    weekday: 'long',
+    month: 'short',
+    day: 'numeric',
+    year: 'numeric',
+  }).format(new Date())
+
+  // Dynamic greeting based on hour of day
+  const hour = new Date().getHours()
+  const greeting =
+    hour < 12 ? 'Good morning' : hour < 18 ? 'Good afternoon' : 'Good evening'
+
+  // Chart Data: Cash Flow Comparison
   const comparisonData = [
-    { name: 'Income', amount: totalIncome },
-    { name: 'Expense', amount: totalExpenses },
+    { name: 'Money In', amount: totalIncome },
+    { name: 'Money Out', amount: totalExpenses },
   ]
 
-  // Chart Data 2: Expense Categories Breakdown
+  // Chart Data: Expense Categories Breakdown
   const categoryMap: { [key: string]: number } = {}
   transactions
     .filter((t) => t.type === 'expense')
@@ -127,7 +150,7 @@ export const DashboardPage: React.FC = () => {
 
   return (
     <div className="space-y-6">
-      {/* 1. Server-Authoritative Live Trial Banner */}
+      {/* 1. Server-Authoritative Live Trial Banner (Compact) */}
       {accountStatus === 'trial_active' && (
         <TrialCountdownBanner
           expiresAt={profile?.trial_expires_at || profile?.trial_ends_at}
@@ -135,22 +158,26 @@ export const DashboardPage: React.FC = () => {
         />
       )}
 
-      {/* Top Welcome Banner */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white p-6 rounded-2xl border border-slate-200/80 shadow-xs">
+      {/* SECTION 1: HEADER & QUICK ACTIONS */}
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 bg-theme-card p-6 rounded-2xl border border-theme shadow-xs">
         <div>
-          <span className="text-xs font-semibold text-emerald-700 tracking-wider uppercase">
-            AUREN Dynamic Overview
-          </span>
+          <div className="flex items-center gap-2">
+            <span className="text-[11px] font-bold text-primary-accent tracking-wider uppercase">
+              Personal Overview
+            </span>
+            <span className="text-slate-300">•</span>
+            <span className="text-[11px] text-slate-500 font-medium">{todayFormatted}</span>
+          </div>
           <h1 className="text-xl sm:text-2xl font-bold text-slate-900 mt-1">
-            {profile?.full_name ? `Welcome back, ${profile.full_name}` : 'Welcome to AUREN Finance'}
+            {greeting}, {profile?.full_name ? profile.full_name.split(' ')[0] : 'friend'} 👋
           </h1>
           <p className="text-xs text-slate-500 mt-0.5">
-            Real-time financial status, cross-module synchronization, and live trackers.
+            Everything in your life and finances, organized in one calm place.
           </p>
         </div>
 
-        <div className="flex items-center gap-2.5">
-          {/* Date Filter Toggle */}
+        <div className="flex flex-wrap items-center gap-2.5">
+          {/* Timeframe Toggle */}
           <div className="flex items-center p-1 bg-slate-100 rounded-xl text-xs font-semibold">
             <button
               onClick={() => setDateFilter('month')}
@@ -170,23 +197,33 @@ export const DashboardPage: React.FC = () => {
             </button>
           </div>
 
+          {/* Quick Work Shift Button */}
+          <Link
+            to="/work"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold transition-colors"
+          >
+            <Clock className="w-3.5 h-3.5" />
+            <span>Clock In / Work</span>
+          </Link>
+
+          {/* Quick Add Transaction Button */}
           <Link
             to="/transactions"
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-semibold shadow-sm shadow-emerald-700/20 transition-colors"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-primary-accent text-white text-xs font-semibold shadow-primary-accent transition-colors"
           >
             <Plus className="w-3.5 h-3.5" />
-            <span>New Transaction</span>
+            <span>Record Money</span>
           </Link>
         </div>
       </div>
 
-      {/* 4 Multi-Metric Synchronized KPI Grid */}
+      {/* SECTION 2: 4 MULTI-METRIC SIMPLIFIED KPI CARDS */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        {/* Total Available Balance */}
-        <div className="p-5 rounded-2xl bg-white border border-slate-200/80 shadow-xs space-y-3">
+        {/* 1. My Balance */}
+        <div className="p-5 rounded-2xl bg-theme-card border border-theme shadow-xs space-y-3">
           <div className="flex items-center justify-between text-slate-500 text-xs font-medium">
-            <span>Total Available Balance</span>
-            <div className="p-2 rounded-xl bg-emerald-50 text-emerald-700">
+            <span className="font-semibold text-slate-700">My Balance</span>
+            <div className="p-2 rounded-xl bg-primary-accent-light text-primary-accent">
               <WalletIcon className="w-4 h-4" />
             </div>
           </div>
@@ -199,15 +236,15 @@ export const DashboardPage: React.FC = () => {
               })}
             </div>
             <div className="text-[11px] text-slate-400 mt-1">
-              Across {wallets.length} active wallets
+              Across {wallets.length} {wallets.length === 1 ? 'wallet' : 'wallets'}
             </div>
           </div>
         </div>
 
-        {/* Total Income */}
-        <div className="p-5 rounded-2xl bg-white border border-slate-200/80 shadow-xs space-y-3">
+        {/* 2. Money In */}
+        <div className="p-5 rounded-2xl bg-theme-card border border-theme shadow-xs space-y-3">
           <div className="flex items-center justify-between text-slate-500 text-xs font-medium">
-            <span>Recorded Income</span>
+            <span className="font-semibold text-slate-700">Money In</span>
             <div className="p-2 rounded-xl bg-emerald-50 text-emerald-700">
               <TrendingUp className="w-4 h-4" />
             </div>
@@ -217,14 +254,16 @@ export const DashboardPage: React.FC = () => {
               +{currencySymbol}
               {totalIncome.toLocaleString('en-US', { minimumFractionDigits: 2 })}
             </div>
-            <div className="text-[11px] text-slate-400 mt-1">Cash in this period</div>
+            <div className="text-[11px] text-slate-400 mt-1">
+              {dateFilter === 'month' ? 'Received this month' : 'Total money received'}
+            </div>
           </div>
         </div>
 
-        {/* Total Expenses */}
-        <div className="p-5 rounded-2xl bg-white border border-slate-200/80 shadow-xs space-y-3">
+        {/* 3. Money Out */}
+        <div className="p-5 rounded-2xl bg-theme-card border border-theme shadow-xs space-y-3">
           <div className="flex items-center justify-between text-slate-500 text-xs font-medium">
-            <span>Recorded Expenses</span>
+            <span className="font-semibold text-slate-700">Money Out</span>
             <div className="p-2 rounded-xl bg-rose-50 text-rose-600">
               <TrendingDown className="w-4 h-4" />
             </div>
@@ -234,14 +273,16 @@ export const DashboardPage: React.FC = () => {
               -{currencySymbol}
               {totalExpenses.toLocaleString('en-US', { minimumFractionDigits: 2 })}
             </div>
-            <div className="text-[11px] text-slate-400 mt-1">Cash out this period</div>
+            <div className="text-[11px] text-slate-400 mt-1">
+              {dateFilter === 'month' ? 'Spent this month' : 'Total money spent'}
+            </div>
           </div>
         </div>
 
-        {/* Savings & Salary Sync */}
-        <div className="p-5 rounded-2xl bg-white border border-slate-200/80 shadow-xs space-y-3">
+        {/* 4. Savings & Expected Pay */}
+        <div className="p-5 rounded-2xl bg-theme-card border border-theme shadow-xs space-y-3">
           <div className="flex items-center justify-between text-slate-500 text-xs font-medium">
-            <span>Savings & Work Tracked</span>
+            <span className="font-semibold text-slate-700">Savings & Work</span>
             <div className="p-2 rounded-xl bg-blue-50 text-blue-700">
               <PiggyBank className="w-4 h-4" />
             </div>
@@ -252,20 +293,225 @@ export const DashboardPage: React.FC = () => {
               {totalSavings.toLocaleString('en-US', { minimumFractionDigits: 2 })}
             </div>
             <div className="text-[11px] text-slate-400 mt-1">
-              {totalWorkHours.toFixed(1)} hrs worked ({currencySymbol}
-              {totalEstimatedSalary.toFixed(2)} salary)
+              {totalWorkHours.toFixed(1)} hrs worked • {currencySymbol}
+              {totalEstimatedSalary.toFixed(2)} expected pay
             </div>
           </div>
         </div>
       </div>
 
-      {/* Interactive Visual Charts Grid (Section D) */}
+      {/* SECTION 3: RECENT ACTIVITY, SPENDING LIMITS & UPCOMING BILLS */}
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        {/* Column 1: Recent Transactions */}
+        <div className="lg:col-span-2 space-y-4">
+          <div className="flex items-center justify-between">
+            <div>
+              <h2 className="text-sm font-bold text-slate-900">Recent Activity</h2>
+              <p className="text-[11px] text-slate-400">Latest money in and money out</p>
+            </div>
+            <Link
+              to="/transactions"
+              className="text-xs text-primary-accent hover:underline font-semibold"
+            >
+              View all
+            </Link>
+          </div>
+
+          <div className="bg-theme-card rounded-2xl border border-theme divide-y divide-slate-100 overflow-hidden shadow-xs">
+            {transactions.length === 0 ? (
+              <div className="p-8 text-center space-y-3">
+                <div className="w-10 h-10 rounded-2xl bg-slate-50 flex items-center justify-center mx-auto text-slate-400">
+                  <CheckCircle2 className="w-5 h-5" />
+                </div>
+                <div>
+                  <h4 className="text-xs font-bold text-slate-700">Your activity will appear here</h4>
+                  <p className="text-[11px] text-slate-400 mt-0.5 max-w-xs mx-auto">
+                    Record your first income or expense to see your live cash flow.
+                  </p>
+                </div>
+                <Link
+                  to="/transactions"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-primary-accent text-white text-xs font-semibold shadow-xs"
+                >
+                  <Plus className="w-3.5 h-3.5" />
+                  <span>Record Transaction</span>
+                </Link>
+              </div>
+            ) : (
+              transactions.slice(0, 6).map((tx) => (
+                <div
+                  key={tx.id}
+                  className="p-3.5 sm:p-4 flex items-center justify-between hover:bg-slate-50/60 transition-colors"
+                >
+                  <div className="flex items-center gap-3">
+                    <div
+                      className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${
+                        tx.type === 'income'
+                          ? 'bg-emerald-50 text-emerald-700'
+                          : tx.type === 'expense'
+                          ? 'bg-rose-50 text-rose-600'
+                          : 'bg-blue-50 text-blue-600'
+                      }`}
+                    >
+                      {tx.type === 'income' ? (
+                        <ArrowDownLeft className="w-4 h-4" />
+                      ) : (
+                        <ArrowUpRight className="w-4 h-4" />
+                      )}
+                    </div>
+                    <div>
+                      <div className="text-xs font-bold text-slate-800">
+                        {tx.description || tx.category}
+                      </div>
+                      <div className="text-[10px] text-slate-400">
+                        {tx.category} • {tx.date}
+                      </div>
+                    </div>
+                  </div>
+                  <div className="text-right">
+                    <div
+                      className={`text-xs font-extrabold ${
+                        tx.type === 'income' ? 'text-emerald-700' : 'text-slate-900'
+                      }`}
+                    >
+                      {tx.type === 'income' ? '+' : '-'}
+                      {currencySymbol}
+                      {Number(tx.amount).toLocaleString('en-US', { minimumFractionDigits: 2 })}
+                    </div>
+                    <div className="text-[10px] text-slate-400">{tx.currency}</div>
+                  </div>
+                </div>
+              ))
+            )}
+          </div>
+        </div>
+
+        {/* Column 2: Wallets & Upcoming Bills Side Panel */}
+        <div className="space-y-6">
+          {/* Wallets Card */}
+          <div className="space-y-3">
+            <div className="flex items-center justify-between">
+              <h2 className="text-sm font-bold text-slate-900">My Wallets</h2>
+              <Link
+                to="/wallets"
+                className="text-xs text-primary-accent hover:underline font-semibold"
+              >
+                Manage
+              </Link>
+            </div>
+
+            <div className="space-y-2">
+              {wallets.length === 0 ? (
+                <div className="p-5 rounded-2xl bg-theme-card border border-dashed border-slate-200 text-center space-y-2">
+                  <div className="w-8 h-8 rounded-xl bg-slate-50 flex items-center justify-center mx-auto text-slate-400">
+                    <WalletIcon className="w-4 h-4" />
+                  </div>
+                  <div className="text-xs font-bold text-slate-700">Your money has no home yet</div>
+                  <p className="text-[10px] text-slate-400 max-w-xs mx-auto">
+                    Create your first wallet (Cash, GCash, Bank) to start tracking your balance.
+                  </p>
+                  <Link
+                    to="/wallets"
+                    className="inline-flex items-center gap-1 text-xs text-primary-accent font-bold hover:underline pt-1"
+                  >
+                    <Plus className="w-3.5 h-3.5" />
+                    <span>Create First Wallet</span>
+                  </Link>
+                </div>
+              ) : (
+                wallets.slice(0, 3).map((w) => (
+                  <div
+                    key={w.id}
+                    className="p-3.5 rounded-xl bg-theme-card border border-theme flex items-center justify-between hover:border-slate-300 transition-colors"
+                  >
+                    <div className="flex items-center gap-2.5">
+                      <div className="w-8 h-8 rounded-lg bg-primary-accent-light text-primary-accent flex items-center justify-center font-bold text-xs uppercase">
+                        {w.type.slice(0, 2)}
+                      </div>
+                      <div>
+                        <div className="text-xs font-bold text-slate-800">{w.name}</div>
+                        <div className="text-[10px] text-slate-400 capitalize">{w.type.replace('_', ' ')}</div>
+                      </div>
+                    </div>
+                    <div className="text-right">
+                      <div className="text-xs font-bold text-slate-900">
+                        {currencySymbol}
+                        {Number(w.balance).toLocaleString('en-US', { minimumFractionDigits: 2 })}
+                      </div>
+                      <div className="text-[10px] text-slate-400">{w.currency}</div>
+                    </div>
+                  </div>
+                ))
+              )}
+            </div>
+          </div>
+
+          {/* Spending Limits (Budgets) Preview */}
+          <div className="space-y-3">
+            <div className="flex items-center justify-between">
+              <h2 className="text-sm font-bold text-slate-900">Spending Limits</h2>
+              <Link
+                to="/budgets"
+                className="text-xs text-primary-accent hover:underline font-semibold"
+              >
+                View all
+              </Link>
+            </div>
+
+            <div className="space-y-2">
+              {budgets.length === 0 ? (
+                <div className="p-4 rounded-xl bg-theme-card border border-dashed border-slate-200 text-center space-y-1.5">
+                  <p className="text-xs text-slate-600 font-medium">
+                    Set a spending limit to keep your finances organized.
+                  </p>
+                  <Link
+                    to="/budgets"
+                    className="inline-flex items-center gap-1 text-xs text-primary-accent font-bold hover:underline"
+                  >
+                    <Plus className="w-3.5 h-3.5" />
+                    <span>Set Spending Limit</span>
+                  </Link>
+                </div>
+              ) : (
+                budgets.slice(0, 2).map((b) => {
+                  const spent = transactions
+                    .filter((t) => t.type === 'expense' && t.category === b.category)
+                    .reduce((sum, t) => sum + Number(t.amount || 0), 0)
+                  const percent = Math.min(100, Math.round((spent / b.amount_limit) * 100))
+                  const isOver = spent > b.amount_limit
+
+                  return (
+                    <div key={b.id} className="p-3 rounded-xl bg-theme-card border border-theme space-y-1.5">
+                      <div className="flex items-center justify-between text-xs font-semibold">
+                        <span className="text-slate-800">{b.category}</span>
+                        <span className={isOver ? 'text-rose-600' : 'text-slate-600'}>
+                          {currencySymbol}{spent.toLocaleString()} / {currencySymbol}{b.amount_limit.toLocaleString()}
+                        </span>
+                      </div>
+                      <div className="w-full h-1.5 bg-slate-100 rounded-full overflow-hidden">
+                        <div
+                          className={`h-full rounded-full transition-all ${
+                            isOver ? 'bg-rose-500' : percent > 80 ? 'bg-amber-500' : 'bg-primary-accent'
+                          }`}
+                          style={{ width: `${percent}%` }}
+                        />
+                      </div>
+                    </div>
+                  )
+                })
+              )}
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* SECTION 4: CHARTS & VISUAL FORECASTS */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         {/* Chart 1: Cash Flow Comparison */}
-        <div className="bg-white p-6 rounded-2xl border border-slate-200/80 shadow-xs space-y-4">
+        <div className="bg-theme-card p-6 rounded-2xl border border-theme shadow-xs space-y-4">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
-              <BarChart3 className="w-4 h-4 text-emerald-700" />
+              <BarChart3 className="w-4 h-4 text-primary-accent" />
               <h3 className="text-sm font-bold text-slate-900">Cash Flow Comparison</h3>
             </div>
             <span className="text-[11px] text-slate-400 capitalize">
@@ -301,10 +547,10 @@ export const DashboardPage: React.FC = () => {
         </div>
 
         {/* Chart 2: Expense by Category */}
-        <div className="bg-white p-6 rounded-2xl border border-slate-200/80 shadow-xs space-y-4">
+        <div className="bg-theme-card p-6 rounded-2xl border border-theme shadow-xs space-y-4">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
-              <PieChartIcon className="w-4 h-4 text-emerald-700" />
+              <PieChartIcon className="w-4 h-4 text-primary-accent" />
               <h3 className="text-sm font-bold text-slate-900">Expenses by Category</h3>
             </div>
             <span className="text-[11px] text-slate-400">Distribution</span>
@@ -345,136 +591,6 @@ export const DashboardPage: React.FC = () => {
               </ResponsiveContainer>
             </div>
           )}
-        </div>
-      </div>
-
-      {/* Main Grid: Wallets Overview & Recent Activity */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        {/* Left Column: Wallets Summary */}
-        <div className="lg:col-span-1 space-y-4">
-          <div className="flex items-center justify-between">
-            <h2 className="text-sm font-bold text-slate-800">Your Wallets</h2>
-            <Link
-              to="/wallets"
-              className="text-xs text-emerald-700 hover:text-emerald-800 font-medium"
-            >
-              View all
-            </Link>
-          </div>
-
-          <div className="space-y-2.5">
-            {wallets.length === 0 ? (
-              <div className="p-6 rounded-2xl bg-white border border-dashed border-slate-200 text-center space-y-2">
-                <PiggyBank className="w-8 h-8 text-slate-300 mx-auto" />
-                <div className="text-xs font-semibold text-slate-700">No Wallets Yet</div>
-                <p className="text-[11px] text-slate-400 max-w-xs mx-auto">
-                  Gumawa ng Cash, GCash, Maya, o Bank Account para ma-track ang pera ni Mama.
-                </p>
-                <Link
-                  to="/wallets"
-                  className="inline-flex items-center gap-1 text-xs text-emerald-700 font-semibold hover:underline pt-2"
-                >
-                  <Plus className="w-3.5 h-3.5" />
-                  Add First Wallet
-                </Link>
-              </div>
-            ) : (
-              wallets.map((wallet) => (
-                <div
-                  key={wallet.id}
-                  className="p-4 rounded-xl bg-white border border-slate-200/80 flex items-center justify-between hover:border-emerald-300 transition-colors"
-                >
-                  <div className="flex items-center gap-3">
-                    <div className="w-9 h-9 rounded-lg bg-emerald-50 text-emerald-700 flex items-center justify-center font-bold text-xs uppercase">
-                      {wallet.type.slice(0, 2)}
-                    </div>
-                    <div>
-                      <div className="text-xs font-bold text-slate-800">{wallet.name}</div>
-                      <div className="text-[10px] text-slate-400 uppercase tracking-wider">
-                        {wallet.type}
-                      </div>
-                    </div>
-                  </div>
-                  <div className="text-right">
-                    <div className="text-xs font-extrabold text-slate-900">
-                      {currencySymbol}
-                      {Number(wallet.balance).toLocaleString('en-US', {
-                        minimumFractionDigits: 2,
-                      })}
-                    </div>
-                    <div className="text-[10px] text-slate-400">{wallet.currency}</div>
-                  </div>
-                </div>
-              ))
-            )}
-          </div>
-        </div>
-
-        {/* Right Column: Recent Transactions */}
-        <div className="lg:col-span-2 space-y-4">
-          <div className="flex items-center justify-between">
-            <h2 className="text-sm font-bold text-slate-800">Recent Transactions</h2>
-            <Link
-              to="/transactions"
-              className="text-xs text-emerald-700 hover:text-emerald-800 font-medium"
-            >
-              View all
-            </Link>
-          </div>
-
-          <div className="bg-white rounded-2xl border border-slate-200/80 divide-y divide-slate-100 overflow-hidden shadow-xs">
-            {transactions.length === 0 ? (
-              <div className="p-8 text-center space-y-2">
-                <CheckCircle2 className="w-8 h-8 text-slate-300 mx-auto" />
-                <div className="text-xs font-semibold text-slate-700">No Transactions Recorded</div>
-                <p className="text-[11px] text-slate-400 max-w-sm mx-auto">
-                  Wala pang transactions na naitala. I-click ang <strong>New Transaction</strong> para mag-record ng kita o gastos.
-                </p>
-              </div>
-            ) : (
-              transactions.slice(0, 8).map((tx) => (
-                <div key={tx.id} className="p-4 flex items-center justify-between hover:bg-slate-50/50">
-                  <div className="flex items-center gap-3">
-                    <div
-                      className={`w-9 h-9 rounded-xl flex items-center justify-center ${
-                        tx.type === 'income'
-                          ? 'bg-emerald-50 text-emerald-700'
-                          : tx.type === 'expense'
-                          ? 'bg-rose-50 text-rose-600'
-                          : 'bg-blue-50 text-blue-600'
-                      }`}
-                    >
-                      {tx.type === 'income' ? (
-                        <ArrowDownLeft className="w-4 h-4" />
-                      ) : (
-                        <ArrowUpRight className="w-4 h-4" />
-                      )}
-                    </div>
-                    <div>
-                      <div className="text-xs font-bold text-slate-800">
-                        {tx.description || tx.category}
-                      </div>
-                      <div className="text-[10px] text-slate-400">
-                        {tx.category} • {tx.date}
-                      </div>
-                    </div>
-                  </div>
-                  <div className="text-right">
-                    <div
-                      className={`text-xs font-extrabold ${
-                        tx.type === 'income' ? 'text-emerald-700' : 'text-slate-900'
-                      }`}
-                    >
-                      {tx.type === 'income' ? '+' : '-'}
-                      {currencySymbol}
-                      {Number(tx.amount).toLocaleString('en-US', { minimumFractionDigits: 2 })}
-                    </div>
-                    <div className="text-[10px] text-slate-400">{tx.currency}</div>
-                  </div>
-                </div>
-              ))
-            )}
-          </div>
         </div>
       </div>
     </div>

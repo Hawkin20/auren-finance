@@ -1,11 +1,11 @@
 import React, { useState, useEffect } from 'react'
-import { Plus, Wallet as WalletIcon, Trash2, AlertCircle } from 'lucide-react'
+import { Plus, Wallet as WalletIcon, Trash2, AlertCircle, ShieldCheck } from 'lucide-react'
 import { useAuth } from '@/context/AuthContext'
 import { supabase } from '@/lib/supabase'
 import type { Wallet, WalletType, CurrencyCode } from '@/types'
 
 export const WalletsPage: React.FC = () => {
-  const { user, isConfigured } = useAuth()
+  const { user, profile, isConfigured } = useAuth()
   const [wallets, setWallets] = useState<Wallet[]>([])
   const [isModalOpen, setIsModalOpen] = useState(false)
 
@@ -13,7 +13,7 @@ export const WalletsPage: React.FC = () => {
   const [name, setName] = useState('')
   const [type, setType] = useState<WalletType>('e_wallet')
   const [balance, setBalance] = useState('')
-  const [currency, setCurrency] = useState<CurrencyCode>('PHP')
+  const [currency, setCurrency] = useState<CurrencyCode>(profile?.preferred_currency || 'PHP')
   const [submitting, setSubmitting] = useState(false)
   const [errorMsg, setErrorMsg] = useState<string | null>(null)
 
@@ -47,9 +47,7 @@ export const WalletsPage: React.FC = () => {
     }
 
     if (!isConfigured || !user) {
-      setErrorMsg(
-        'Supabase backend is not configured yet. Add credentials in .env to persist wallets to the database.'
-      )
+      setErrorMsg('Supabase backend is not configured yet.')
       return
     }
 
@@ -90,51 +88,77 @@ export const WalletsPage: React.FC = () => {
     }
   }
 
+  const totalBalance = wallets.reduce((sum, w) => sum + Number(w.balance || 0), 0)
+  const currencySymbol = profile?.preferred_currency === 'USD' ? '$' : '₱'
+
   return (
     <div className="space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white p-6 rounded-2xl border border-slate-200/80 shadow-xs">
+      {/* Top Header */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-theme-card p-6 rounded-2xl border border-theme shadow-xs">
         <div>
-          <h1 className="text-xl sm:text-2xl font-bold text-slate-900">Wallets & Accounts</h1>
+          <div className="flex items-center gap-2">
+            <span className="text-[11px] font-bold text-primary-accent tracking-wider uppercase">
+              Accounts & Storage
+            </span>
+          </div>
+          <h1 className="text-xl sm:text-2xl font-bold text-slate-900 mt-1">My Wallets</h1>
           <p className="text-xs text-slate-500 mt-0.5">
-            Manage your physical cash, e-wallets (GCash, Maya), bank accounts, and savings.
+            Organize cash on hand, bank accounts, and e-wallets (GCash, Maya).
           </p>
         </div>
 
         <button
           onClick={() => setIsModalOpen(true)}
-          className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-semibold shadow-sm shadow-emerald-700/20 transition-colors"
+          className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-primary-accent text-white text-xs font-semibold shadow-primary-accent transition-colors"
         >
           <Plus className="w-3.5 h-3.5" />
           <span>Add New Wallet</span>
         </button>
       </div>
 
+      {/* Helper Banner */}
+      <div className="p-4 rounded-xl bg-theme-card border border-theme flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs text-slate-600">
+        <div className="flex items-center gap-2.5">
+          <ShieldCheck className="w-4 h-4 text-primary-accent shrink-0" />
+          <span>
+            <strong>Manual Tracking Protection:</strong> These are private, manually tracked accounts. AUREN never asks for or stores your bank passwords or credentials.
+          </span>
+        </div>
+        <div className="text-right font-bold text-slate-900 shrink-0">
+          Total: {currencySymbol}{totalBalance.toLocaleString('en-US', { minimumFractionDigits: 2 })}
+        </div>
+      </div>
+
       {/* Wallet Cards Grid */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
         {wallets.length === 0 ? (
-          <div className="col-span-full p-8 rounded-2xl bg-white border border-dashed border-slate-200 text-center space-y-3">
-            <WalletIcon className="w-10 h-10 text-slate-300 mx-auto" />
-            <h3 className="text-sm font-bold text-slate-800">No Wallets Configured</h3>
-            <p className="text-xs text-slate-500 max-w-sm mx-auto">
-              Simulan sa pagdagdag ng mga account kung saan nakatabi ang pera ni Mama tulad ng Cash on Hand, GCash, o Bank Savings.
-            </p>
+          <div className="col-span-full p-10 rounded-2xl bg-theme-card border border-dashed border-slate-200 text-center space-y-3">
+            <div className="w-12 h-12 rounded-2xl bg-slate-50 flex items-center justify-center mx-auto text-slate-400">
+              <WalletIcon className="w-6 h-6" />
+            </div>
+            <div>
+              <h3 className="text-sm font-bold text-slate-900">Your money has no home yet</h3>
+              <p className="text-xs text-slate-500 max-w-sm mx-auto mt-1">
+                Create your first wallet to start tracking your balance across Cash, GCash, Maya, or Bank accounts.
+              </p>
+            </div>
             <button
               onClick={() => setIsModalOpen(true)}
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-semibold"
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-primary-accent text-white text-xs font-semibold shadow-primary-accent"
             >
               <Plus className="w-3.5 h-3.5" />
-              <span>Create Wallet Now</span>
+              <span>Create First Wallet</span>
             </button>
           </div>
         ) : (
           wallets.map((wallet) => (
             <div
               key={wallet.id}
-              className="p-5 rounded-2xl bg-white border border-slate-200/80 shadow-xs flex flex-col justify-between space-y-4 hover:border-emerald-300 transition-colors"
+              className="p-5 rounded-2xl bg-theme-card border border-theme shadow-xs flex flex-col justify-between space-y-4 hover:border-slate-300 transition-colors"
             >
               <div className="flex items-start justify-between">
                 <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-700 flex items-center justify-center font-bold text-xs uppercase">
+                  <div className="w-10 h-10 rounded-xl bg-primary-accent-light text-primary-accent flex items-center justify-center font-bold text-xs uppercase">
                     {wallet.type.slice(0, 2)}
                   </div>
                   <div>
@@ -154,15 +178,20 @@ export const WalletsPage: React.FC = () => {
                 </button>
               </div>
 
-              <div className="pt-3 border-t border-slate-100 flex items-baseline justify-between">
-                <span className="text-xs text-slate-400 font-medium">Balance</span>
-                <div className="text-lg font-extrabold text-slate-900">
-                  {wallet.currency === 'USD' ? '$' : '₱'}
+              <div>
+                <span className="text-[11px] text-slate-400 block font-medium">Available Balance</span>
+                <div className="text-2xl font-extrabold text-slate-900 tracking-tight mt-0.5">
+                  {currencySymbol}
                   {Number(wallet.balance).toLocaleString('en-US', {
                     minimumFractionDigits: 2,
                     maximumFractionDigits: 2,
                   })}
                 </div>
+              </div>
+
+              <div className="pt-3 border-t border-slate-100 flex items-center justify-between text-[11px] text-slate-400">
+                <span>Currency: {wallet.currency}</span>
+                <span className="font-semibold text-primary-accent">Manual Account</span>
               </div>
             </div>
           ))
@@ -174,7 +203,10 @@ export const WalletsPage: React.FC = () => {
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-xs">
           <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl border border-slate-200 space-y-5">
             <div className="flex items-center justify-between">
-              <h3 className="text-base font-bold text-slate-900">Create New Wallet</h3>
+              <div>
+                <h3 className="text-base font-bold text-slate-900">Create New Wallet</h3>
+                <p className="text-xs text-slate-500">Add an account or cash location to store funds.</p>
+              </div>
               <button
                 onClick={() => setIsModalOpen(false)}
                 className="text-slate-400 hover:text-slate-600 text-sm font-bold"
@@ -198,7 +230,7 @@ export const WalletsPage: React.FC = () => {
                 <input
                   type="text"
                   required
-                  placeholder="e.g. GCash, Cash Wallet, BDO Savings"
+                  placeholder="e.g. Cash on Hand, GCash, BDO Savings"
                   value={name}
                   onChange={(e) => setName(e.target.value)}
                   className="w-full px-3 py-2 text-xs border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-600"
@@ -208,18 +240,18 @@ export const WalletsPage: React.FC = () => {
               <div className="grid grid-cols-2 gap-3">
                 <div>
                   <label className="block text-xs font-semibold text-slate-700 mb-1">
-                    Wallet Type
+                    Account Type
                   </label>
                   <select
                     value={type}
                     onChange={(e) => setType(e.target.value as WalletType)}
                     className="w-full px-3 py-2 text-xs border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-600 bg-white"
                   >
-                    <option value="e_wallet">E-Wallet (GCash, Maya)</option>
-                    <option value="cash">Physical Cash</option>
+                    <option value="e_wallet">E-Wallet (GCash / Maya)</option>
+                    <option value="cash">Cash on Hand</option>
                     <option value="bank">Bank Account</option>
                     <option value="savings">Savings Account</option>
-                    <option value="other">Other</option>
+                    <option value="other">Other Account</option>
                   </select>
                 </div>
 
@@ -236,13 +268,15 @@ export const WalletsPage: React.FC = () => {
                     <option value="USD">USD ($)</option>
                     <option value="EUR">EUR (€)</option>
                     <option value="SGD">SGD (S$)</option>
+                    <option value="JPY">JPY (¥)</option>
+                    <option value="GBP">GBP (£)</option>
                   </select>
                 </div>
               </div>
 
               <div>
                 <label className="block text-xs font-semibold text-slate-700 mb-1">
-                  Starting Balance
+                  Initial Balance
                 </label>
                 <input
                   type="number"
@@ -250,8 +284,11 @@ export const WalletsPage: React.FC = () => {
                   placeholder="0.00"
                   value={balance}
                   onChange={(e) => setBalance(e.target.value)}
-                  className="w-full px-3 py-2 text-xs border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-600"
+                  className="w-full px-3 py-2 text-sm font-bold border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-600"
                 />
+                <span className="text-[10px] text-slate-400 mt-1 block">
+                  How much money is currently in this account right now.
+                </span>
               </div>
 
               <div className="flex items-center justify-end gap-2 pt-2">
@@ -265,9 +302,9 @@ export const WalletsPage: React.FC = () => {
                 <button
                   type="submit"
                   disabled={submitting}
-                  className="px-4 py-2 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-semibold disabled:opacity-50"
+                  className="px-4 py-2 rounded-lg bg-primary-accent text-white text-xs font-semibold shadow-xs disabled:opacity-50"
                 >
-                  {submitting ? 'Saving...' : 'Save Wallet'}
+                  {submitting ? 'Creating...' : 'Create Wallet'}
                 </button>
               </div>
             </form>

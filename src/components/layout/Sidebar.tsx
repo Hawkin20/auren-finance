@@ -19,11 +19,11 @@ interface SidebarProps {
 
 const navItems = [
   { label: 'Dashboard', icon: LayoutDashboard, path: '/' },
-  { label: 'Wallets', icon: Wallet, path: '/wallets' },
-  { label: 'Transactions', icon: ArrowLeftRight, path: '/transactions' },
-  { label: 'Budgets & Goals', icon: PieChart, path: '/budgets' },
-  { label: 'Work & Shifts', icon: Clock, path: '/work' },
-  { label: 'Calendar', icon: Calendar, path: '/calendar' },
+  { label: 'My Wallets', icon: Wallet, path: '/wallets' },
+  { label: 'Money Flow', icon: ArrowLeftRight, path: '/transactions' },
+  { label: 'Spending Limits', icon: PieChart, path: '/budgets' },
+  { label: 'My Work Hours', icon: Clock, path: '/work' },
+  { label: 'Bills & Calendar', icon: Calendar, path: '/calendar' },
   { label: 'Settings', icon: Settings, path: '/settings' },
 ]
 
@@ -38,28 +38,28 @@ export const Sidebar: React.FC<SidebarProps> = ({ className }) => {
   return (
     <aside
       className={cn(
-        'w-64 border-r border-slate-200/80 bg-white flex flex-col justify-between py-6 px-4 select-none shrink-0',
+        'w-64 border-r border-theme bg-theme-card flex flex-col justify-between py-6 px-4 select-none shrink-0',
         className
       )}
     >
       <div className="space-y-6">
         {/* Brand Header */}
         <Link to="/" className="flex items-center gap-3 px-2 group">
-          <div className="w-10 h-10 rounded-xl bg-emerald-700 flex items-center justify-center text-white font-bold shadow-md shadow-emerald-700/20 group-hover:scale-105 transition-transform">
+          <div className="w-10 h-10 rounded-xl bg-primary-accent flex items-center justify-center text-white font-bold shadow-primary-accent group-hover:scale-105 transition-transform">
             <span className="text-xl tracking-tighter">A</span>
           </div>
           <div className="flex flex-col">
             <span className="font-extrabold tracking-wider text-slate-900 text-sm">
               AUREN
             </span>
-            <span className="text-[10px] tracking-widest text-emerald-700 font-semibold uppercase">
+            <span className="text-[10px] tracking-widest text-primary-accent font-semibold uppercase">
               Finance
             </span>
           </div>
         </Link>
 
         {/* Tagline */}
-        <div className="px-2 py-1.5 bg-emerald-50/60 rounded-lg border border-emerald-100/80 text-[10px] text-emerald-800 font-medium tracking-wide">
+        <div className="px-2.5 py-1.5 bg-primary-accent-light rounded-lg border border-primary-accent/20 text-[10px] text-primary-accent-dark font-bold tracking-wide">
           WORK. LIFE. IN BALANCE.
         </div>
 
@@ -73,13 +73,13 @@ export const Sidebar: React.FC<SidebarProps> = ({ className }) => {
                 key={item.path}
                 to={item.path}
                 className={cn(
-                  'flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all duration-150',
+                  'flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-semibold transition-all duration-150',
                   isActive
-                    ? 'bg-emerald-700 text-white shadow-sm shadow-emerald-700/25'
+                    ? 'bg-primary-accent text-white shadow-primary-accent'
                     : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100/80'
                 )}
               >
-                <Icon className={cn('w-4 h-4', isActive ? 'text-white' : 'text-slate-500')} />
+                <Icon className={cn('w-4 h-4', isActive ? 'text-white' : 'text-slate-400')} />
                 <span>{item.label}</span>
               </Link>
             )
@@ -89,10 +89,10 @@ export const Sidebar: React.FC<SidebarProps> = ({ className }) => {
 
       {/* Footer Info / Badge */}
       <div className="pt-4 border-t border-slate-100 text-[11px] text-slate-400 px-2 flex items-center justify-between">
-        <span>AUREN v1.0 MVP</span>
-        <span className="inline-flex items-center gap-1 text-emerald-700 font-medium">
+        <span>AUREN SaaS</span>
+        <span className="inline-flex items-center gap-1 text-primary-accent font-medium">
           <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
-          Active
+          Live
         </span>
       </div>
     </aside>

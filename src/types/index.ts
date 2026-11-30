@@ -2,6 +2,10 @@ export type CurrencyCode = 'PHP' | 'USD' | 'EUR' | 'SGD' | 'JPY' | 'GBP'
 
 export type UserRole = 'user' | 'admin'
 
+export type ThemeMode = 'light' | 'dark' | 'system'
+
+export type AccentColor = 'emerald' | 'ocean' | 'lavender' | 'rose' | 'amber' | 'slate'
+
 export type AccountStatus =
   | 'onboarding_required'
   | 'trial_active'
@@ -15,10 +19,15 @@ export interface UserProfile {
   email: string
   full_name: string
   username: string
+  avatar_url?: string | null
   preferred_currency: CurrencyCode
   secondary_currency: CurrencyCode
   role: UserRole
   account_status: AccountStatus
+  theme_mode?: ThemeMode
+  accent_color?: AccentColor
+  font_size?: 'small' | 'medium' | 'large'
+  dashboard_layout?: Record<string, boolean>
   trial_started_at?: string | null
   trial_expires_at?: string | null
   trial_ends_at?: string | null

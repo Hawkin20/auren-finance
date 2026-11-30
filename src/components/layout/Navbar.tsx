@@ -11,7 +11,7 @@ export const Navbar: React.FC<NavbarProps> = ({ onToggleSidebar }) => {
   const { user, profile, isConfigured, signOut } = useAuth()
 
   return (
-    <header className="h-16 border-b border-slate-200/80 bg-white/95 backdrop-blur px-4 sm:px-6 flex items-center justify-between sticky top-0 z-30">
+    <header className="h-16 border-b border-theme bg-theme-card/95 backdrop-blur px-4 sm:px-6 flex items-center justify-between sticky top-0 z-30">
       <div className="flex items-center gap-3">
         <button
           onClick={onToggleSidebar}
@@ -21,7 +21,7 @@ export const Navbar: React.FC<NavbarProps> = ({ onToggleSidebar }) => {
           <Menu className="w-5 h-5" />
         </button>
         <div className="flex items-center gap-2">
-          <span className="text-xs font-semibold uppercase tracking-wider text-emerald-700 bg-emerald-50 px-2.5 py-1 rounded-md border border-emerald-100">
+          <span className="text-[11px] font-bold uppercase tracking-wider text-primary-accent bg-primary-accent-light px-2.5 py-1 rounded-lg border border-primary-accent/20">
             AUREN Workspace
           </span>
         </div>
@@ -32,10 +32,10 @@ export const Navbar: React.FC<NavbarProps> = ({ onToggleSidebar }) => {
         <div
           title={
             isConfigured
-              ? 'Supabase backend connected'
+              ? 'Supabase database connected securely'
               : 'Supabase credentials pending in .env'
           }
-          className={`hidden sm:flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium border ${
+          className={`hidden sm:flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold border ${
             isConfigured
               ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
               : 'bg-amber-50 text-amber-800 border-amber-200'
@@ -56,18 +56,24 @@ export const Navbar: React.FC<NavbarProps> = ({ onToggleSidebar }) => {
 
         {/* User Account / Auth state */}
         {user ? (
-          <div className="flex items-center gap-2">
-            <div className="flex flex-col text-right hidden sm:block">
-              <span className="text-xs font-semibold text-slate-800">
-                {profile?.full_name || user.email}
-              </span>
-              <span className="text-[10px] text-slate-400">
-                {profile?.username ? `@${profile.username}` : 'Member'}
-              </span>
-            </div>
+          <div className="flex items-center gap-2.5">
+            <Link to="/settings" className="flex items-center gap-2 hover:opacity-80 transition-opacity">
+              <div className="w-8 h-8 rounded-full bg-primary-accent text-white flex items-center justify-center font-bold text-xs uppercase shadow-xs">
+                {profile?.full_name ? profile.full_name[0] : user.email ? user.email[0] : 'U'}
+              </div>
+              <div className="flex flex-col text-left hidden sm:block">
+                <span className="text-xs font-bold text-slate-800 leading-tight block">
+                  {profile?.full_name || user.email}
+                </span>
+                <span className="text-[10px] text-slate-400 leading-tight block">
+                  {profile?.username ? `@${profile.username}` : 'Member'}
+                </span>
+              </div>
+            </Link>
+
             <button
               onClick={() => signOut()}
-              className="p-2 rounded-lg text-slate-500 hover:text-rose-600 hover:bg-rose-50 transition-colors"
+              className="p-2 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition-colors ml-1"
               title="Sign Out"
             >
               <LogOut className="w-4 h-4" />
@@ -76,7 +82,7 @@ export const Navbar: React.FC<NavbarProps> = ({ onToggleSidebar }) => {
         ) : (
           <Link
             to="/auth"
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-700 text-white text-xs font-semibold hover:bg-emerald-800 transition-colors shadow-sm shadow-emerald-700/20"
+            className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-primary-accent text-white text-xs font-semibold hover:opacity-90 transition-opacity shadow-xs"
           >
             <User className="w-3.5 h-3.5" />
             <span>Sign In</span>

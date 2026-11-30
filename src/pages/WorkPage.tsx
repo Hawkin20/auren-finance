@@ -1,6 +1,5 @@
 import React, { useState, useEffect } from 'react'
 import {
-  Clock,
   Briefcase,
   Play,
   Square,
@@ -9,6 +8,7 @@ import {
   Calendar,
   AlertCircle,
   Trash2,
+  CheckCircle2,
 } from 'lucide-react'
 import { useAuth } from '@/context/AuthContext'
 import { supabase } from '@/lib/supabase'
@@ -145,16 +145,16 @@ export const WorkPage: React.FC = () => {
     const totalBreakMs = activeShift.totalBreakMinutes * 60 * 1000
     const workingHours = Math.max(0, (diffMs - totalBreakMs) / 3600000)
 
-    // Calculate Estimated Earnings
+    // Calculate Expected Pay
     const currentJob = jobs.find((j) => j.id === activeShift.jobId)
     let earnings = 0
     if (currentJob) {
       if (currentJob.pay_type === 'hourly') {
         earnings = workingHours * Number(currentJob.rate)
       } else if (currentJob.pay_type === 'daily') {
-        earnings = Number(currentJob.rate) // full day
+        earnings = Number(currentJob.rate)
       } else if (currentJob.pay_type === 'monthly') {
-        earnings = (Number(currentJob.rate) / 22 / 8) * workingHours // approx 22 working days
+        earnings = (Number(currentJob.rate) / 22 / 8) * workingHours
       }
     }
 
@@ -263,25 +263,34 @@ export const WorkPage: React.FC = () => {
 
   const currencySymbol = profile?.preferred_currency === 'USD' ? '$' : '₱'
 
+  // Determine current status label
+  const statusLabel = !activeShift
+    ? 'Not Started'
+    : activeShift.onBreak
+    ? 'On Break'
+    : 'Working'
+
   return (
     <div className="space-y-6">
       {/* Top Banner */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white p-6 rounded-2xl border border-slate-200/80 shadow-xs">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-theme-card p-6 rounded-2xl border border-theme shadow-xs">
         <div>
-          <span className="text-xs font-semibold text-emerald-700 tracking-wider uppercase">
-            Phase 6 Work & Attendance
-          </span>
+          <div className="flex items-center gap-2">
+            <span className="text-[11px] font-bold text-primary-accent tracking-wider uppercase">
+              Time & Earnings
+            </span>
+          </div>
           <h1 className="text-xl sm:text-2xl font-bold text-slate-900 mt-1">
-            Work Shifts & Attendance Tracker
+            My Work Hours
           </h1>
           <p className="text-xs text-slate-500 mt-0.5">
-            Clock-in/out timer, working hours calculation, and automated salary forecasting.
+            Clock in, track breaks, calculate working hours, and compute expected pay.
           </p>
         </div>
 
         <button
           onClick={() => setIsJobModalOpen(true)}
-          className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-semibold shadow-sm shadow-emerald-700/20 transition-colors"
+          className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-primary-accent text-white text-xs font-semibold shadow-primary-accent transition-colors"
         >
           <Plus className="w-3.5 h-3.5" />
           <span>Add Employer / Job</span>
@@ -290,22 +299,22 @@ export const WorkPage: React.FC = () => {
 
       {/* KPI Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <div className="p-5 rounded-2xl bg-white border border-slate-200/80 shadow-xs space-y-1">
+        <div className="p-5 rounded-2xl bg-theme-card border border-theme shadow-xs space-y-1">
           <span className="text-xs font-medium text-slate-500">Active Jobs / Employers</span>
           <div className="text-2xl font-black text-slate-900">{jobs.length}</div>
           <span className="text-[11px] text-slate-400 block">Different work sources</span>
         </div>
 
-        <div className="p-5 rounded-2xl bg-white border border-slate-200/80 shadow-xs space-y-1">
+        <div className="p-5 rounded-2xl bg-theme-card border border-theme shadow-xs space-y-1">
           <span className="text-xs font-medium text-slate-500">Total Tracked Hours</span>
           <div className="text-2xl font-black text-blue-600">
             {totalRecordedHours.toFixed(1)} hrs
           </div>
-          <span className="text-[11px] text-slate-400 block">From {records.length} shifts</span>
+          <span className="text-[11px] text-slate-400 block">From {records.length} recorded shifts</span>
         </div>
 
-        <div className="p-5 rounded-2xl bg-white border border-slate-200/80 shadow-xs space-y-1">
-          <span className="text-xs font-medium text-slate-500">Estimated Earnings</span>
+        <div className="p-5 rounded-2xl bg-theme-card border border-theme shadow-xs space-y-1">
+          <span className="text-xs font-medium text-slate-500">Expected Pay</span>
           <div className="text-2xl font-black text-emerald-700">
             {currencySymbol}
             {totalEstimatedEarnings.toLocaleString('en-US', {
@@ -316,16 +325,28 @@ export const WorkPage: React.FC = () => {
         </div>
       </div>
 
-      {/* Shift Live Clock & Controls */}
-      <div className="p-6 rounded-2xl bg-radial from-slate-900 to-slate-950 text-white shadow-md relative overflow-hidden">
+      {/* Shift Live Clock & Controls Card */}
+      <div className="p-6 sm:p-8 rounded-2xl bg-slate-900 text-white shadow-md relative overflow-hidden border border-slate-800">
         <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-6">
-          <div className="space-y-2">
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 text-emerald-400 text-xs font-semibold border border-white/10">
-              <span className={`w-2 h-2 rounded-full ${activeShift ? 'bg-emerald-400 animate-ping' : 'bg-slate-400'}`} />
-              <span>{activeShift ? (activeShift.onBreak ? 'ON BREAK' : 'SHIFT IN PROGRESS') : 'NOT CLOCKED IN'}</span>
+          <div className="space-y-3">
+            {/* Status Indicator */}
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 text-xs font-semibold border border-white/10">
+              <span
+                className={`w-2 h-2 rounded-full ${
+                  activeShift
+                    ? activeShift.onBreak
+                      ? 'bg-amber-400'
+                      : 'bg-emerald-400 animate-ping'
+                    : 'bg-slate-500'
+                }`}
+              />
+              <span className="tracking-wider uppercase font-bold text-[11px]">
+                Status: {statusLabel}
+              </span>
             </div>
 
-            <div className="text-3xl sm:text-5xl font-mono font-black tracking-tight text-white">
+            {/* Big Clock Display */}
+            <div className="text-4xl sm:text-6xl font-mono font-black tracking-tight text-white">
               {formatTime(elapsedSeconds)}
             </div>
 
@@ -361,13 +382,13 @@ export const WorkPage: React.FC = () => {
             {!activeShift ? (
               <button
                 onClick={handleClockIn}
-                className="w-full sm:w-auto px-6 py-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs flex items-center justify-center gap-2 shadow-lg shadow-emerald-600/30 transition-all"
+                className="w-full sm:w-auto px-6 py-3.5 rounded-xl bg-primary-accent hover:opacity-90 text-white font-bold text-xs flex items-center justify-center gap-2 shadow-primary-accent transition-all"
               >
                 <Play className="w-4 h-4 fill-white" />
-                <span>Clock In Now</span>
+                <span>Clock In (Start Shift)</span>
               </button>
             ) : (
-              <div className="flex items-center gap-2 w-full sm:w-auto">
+              <div className="flex items-center gap-2.5 w-full sm:w-auto">
                 <button
                   onClick={handleToggleBreak}
                   className={`flex-1 sm:flex-initial px-4 py-3 rounded-xl text-xs font-bold flex items-center justify-center gap-2 transition-colors ${
@@ -377,7 +398,7 @@ export const WorkPage: React.FC = () => {
                   }`}
                 >
                   <Coffee className="w-4 h-4" />
-                  <span>{activeShift.onBreak ? 'Resume Work' : 'Take Break'}</span>
+                  <span>{activeShift.onBreak ? 'Resume Working' : 'Take Break'}</span>
                 </button>
 
                 <button
@@ -386,7 +407,7 @@ export const WorkPage: React.FC = () => {
                   className="flex-1 sm:flex-initial px-5 py-3 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-bold text-xs flex items-center justify-center gap-2 shadow-lg shadow-rose-600/30 transition-all disabled:opacity-50"
                 >
                   <Square className="w-4 h-4 fill-white" />
-                  <span>{submitting ? 'Saving...' : 'Clock Out'}</span>
+                  <span>{submitting ? 'Saving...' : 'Clock Out & Complete'}</span>
                 </button>
               </div>
             )}
@@ -399,65 +420,86 @@ export const WorkPage: React.FC = () => {
         {/* Left Column: Jobs / Employers */}
         <div className="lg:col-span-1 space-y-4">
           <div className="flex items-center justify-between">
-            <h2 className="text-sm font-bold text-slate-900">Employers & Pay Rates</h2>
+            <h2 className="text-sm font-bold text-slate-800">Your Employers / Jobs</h2>
             <button
               onClick={() => setIsJobModalOpen(true)}
-              className="text-xs text-emerald-700 hover:text-emerald-800 font-semibold"
+              className="text-xs text-primary-accent font-semibold hover:underline"
             >
-              + Add
+              Add Job
             </button>
           </div>
 
-          <div className="space-y-2.5">
+          <div className="space-y-3">
             {jobs.length === 0 ? (
-              <div className="p-6 rounded-2xl bg-white border border-dashed border-slate-200 text-center space-y-2">
-                <Briefcase className="w-8 h-8 text-slate-300 mx-auto" />
-                <div className="text-xs font-semibold text-slate-700">No Jobs Added Yet</div>
-                <p className="text-[11px] text-slate-400">
-                  Maglagay ng employer o trabaho (hal. Day Job, Tindahan, Part-time) para awtomatikong makalkula ang sahod.
+              <div className="p-6 rounded-2xl bg-theme-card border border-dashed border-slate-200 text-center space-y-2">
+                <div className="w-10 h-10 rounded-xl bg-slate-50 flex items-center justify-center mx-auto text-slate-400">
+                  <Briefcase className="w-5 h-5" />
+                </div>
+                <div className="text-xs font-bold text-slate-800">No Jobs Configured</div>
+                <p className="text-[11px] text-slate-400 max-w-xs mx-auto">
+                  Add your employer or job to start tracking your hours and computing your expected pay.
                 </p>
+                <button
+                  onClick={() => setIsJobModalOpen(true)}
+                  className="inline-flex items-center gap-1 text-xs text-primary-accent font-bold hover:underline pt-1"
+                >
+                  <Plus className="w-3.5 h-3.5" />
+                  <span>Add First Job</span>
+                </button>
               </div>
             ) : (
-              jobs.map((j) => (
+              jobs.map((job) => (
                 <div
-                  key={j.id}
-                  className="p-4 rounded-xl bg-white border border-slate-200/80 shadow-xs flex items-center justify-between hover:border-emerald-300 transition-colors"
+                  key={job.id}
+                  className="p-4 rounded-xl bg-theme-card border border-theme flex items-center justify-between hover:border-slate-300 transition-colors"
                 >
-                  <div className="space-y-0.5">
-                    <h4 className="text-xs font-bold text-slate-900">{j.job_title}</h4>
-                    <span className="text-[11px] text-slate-500 block">{j.employer_name}</span>
-                    <span className="text-[10px] text-emerald-700 font-bold uppercase">
-                      {currencySymbol}{Number(j.rate).toFixed(2)} / {j.pay_type}
-                    </span>
+                  <div className="flex items-center gap-3">
+                    <div className="w-9 h-9 rounded-lg bg-primary-accent-light text-primary-accent flex items-center justify-center">
+                      <Briefcase className="w-4 h-4" />
+                    </div>
+                    <div>
+                      <div className="text-xs font-bold text-slate-900">{job.employer_name}</div>
+                      <div className="text-[11px] text-slate-500">{job.job_title}</div>
+                    </div>
                   </div>
 
-                  <button
-                    onClick={() => handleDeleteJob(j.id)}
-                    className="p-1 rounded text-slate-300 hover:text-rose-600 hover:bg-rose-50"
-                    title="Remove job"
-                  >
-                    <Trash2 className="w-3.5 h-3.5" />
-                  </button>
+                  <div className="flex items-center gap-3">
+                    <div className="text-right">
+                      <div className="text-xs font-extrabold text-slate-900">
+                        {currencySymbol}
+                        {Number(job.rate).toFixed(2)}
+                      </div>
+                      <div className="text-[10px] text-slate-400 capitalize">per {job.pay_type}</div>
+                    </div>
+
+                    <button
+                      onClick={() => handleDeleteJob(job.id)}
+                      className="p-1 rounded text-slate-300 hover:text-rose-600 transition-colors"
+                      title="Remove job"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
                 </div>
               ))
             )}
           </div>
         </div>
 
-        {/* Right Column: Attendance Records */}
+        {/* Right Column: Attendance History */}
         <div className="lg:col-span-2 space-y-4">
           <div className="flex items-center justify-between">
-            <h2 className="text-sm font-bold text-slate-900">Attendance Log & Salary Records</h2>
-            <span className="text-xs text-slate-400">{records.length} Shifts Recorded</span>
+            <h2 className="text-sm font-bold text-slate-800">Shift History & Timesheets</h2>
+            <span className="text-xs text-slate-400">{records.length} shifts recorded</span>
           </div>
 
-          <div className="bg-white rounded-2xl border border-slate-200/80 divide-y divide-slate-100 overflow-hidden shadow-xs">
+          <div className="bg-theme-card rounded-2xl border border-theme divide-y divide-slate-100 overflow-hidden shadow-xs">
             {records.length === 0 ? (
               <div className="p-8 text-center space-y-2">
-                <Calendar className="w-8 h-8 text-slate-300 mx-auto" />
-                <div className="text-xs font-semibold text-slate-700">No Attendance History</div>
+                <CheckCircle2 className="w-8 h-8 text-slate-300 mx-auto" />
+                <div className="text-xs font-semibold text-slate-700">No Shift Records Yet</div>
                 <p className="text-[11px] text-slate-400 max-w-sm mx-auto">
-                  Kapag nag-Clock Out ka, kusa ritong mai-save ang oras ng trabaho at tinatayang kinita.
+                  When you clock out of a work session, your working hours and salary estimate will appear here.
                 </p>
               </div>
             ) : (
@@ -469,34 +511,36 @@ export const WorkPage: React.FC = () => {
                     className="p-4 flex items-center justify-between hover:bg-slate-50/50 transition-colors"
                   >
                     <div className="flex items-center gap-3">
-                      <div className="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-700 flex items-center justify-center font-bold text-xs">
-                        <Clock className="w-4 h-4" />
+                      <div className="w-9 h-9 rounded-xl bg-slate-100 text-slate-600 flex items-center justify-center">
+                        <Calendar className="w-4 h-4" />
                       </div>
                       <div>
                         <div className="text-xs font-bold text-slate-900">
-                          {job ? `${job.employer_name} (${job.job_title})` : 'Work Shift'}
+                          {job ? `${job.employer_name} - ${job.job_title}` : 'General Work Shift'}
                         </div>
                         <div className="text-[11px] text-slate-400">
-                          {rec.date} • {rec.total_hours} hrs • {rec.break_minutes} mins break
+                          {rec.date} • {rec.break_minutes}m break
                         </div>
                       </div>
                     </div>
 
-                    <div className="flex items-center gap-3">
+                    <div className="flex items-center gap-4">
                       <div className="text-right">
-                        <div className="text-xs font-extrabold text-emerald-700">
+                        <div className="text-xs font-bold text-slate-800">
+                          {rec.total_hours} hrs
+                        </div>
+                        <div className="text-[11px] font-extrabold text-emerald-700">
                           +{currencySymbol}
                           {Number(rec.estimated_earnings).toLocaleString('en-US', {
                             minimumFractionDigits: 2,
                           })}
                         </div>
-                        <div className="text-[10px] text-slate-400">Est. Salary</div>
                       </div>
 
                       <button
                         onClick={() => handleDeleteRecord(rec.id)}
-                        className="p-1 rounded text-slate-300 hover:text-rose-600 hover:bg-rose-50"
-                        title="Delete record"
+                        className="p-1 rounded text-slate-300 hover:text-rose-600 transition-colors"
+                        title="Delete entry"
                       >
                         <Trash2 className="w-3.5 h-3.5" />
                       </button>
@@ -509,12 +553,15 @@ export const WorkPage: React.FC = () => {
         </div>
       </div>
 
-      {/* ================= MODAL: ADD JOB ================= */}
+      {/* Add Job Modal */}
       {isJobModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-xs">
           <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl border border-slate-200 space-y-5">
             <div className="flex items-center justify-between">
-              <h3 className="text-base font-bold text-slate-900">Add Employer & Pay Rate</h3>
+              <div>
+                <h3 className="text-base font-bold text-slate-900">Add Employer / Job</h3>
+                <p className="text-xs text-slate-500">Configure hourly, daily, or monthly pay rates.</p>
+              </div>
               <button
                 onClick={() => setIsJobModalOpen(false)}
                 className="text-slate-400 hover:text-slate-600 text-sm font-bold"
@@ -538,7 +585,7 @@ export const WorkPage: React.FC = () => {
                 <input
                   type="text"
                   required
-                  placeholder="e.g. ABC Company, Sari-Sari Store, Online Freelance"
+                  placeholder="e.g. Acme Inc, Tindahan, Client"
                   value={employerName}
                   onChange={(e) => setEmployerName(e.target.value)}
                   className="w-full px-3 py-2 text-xs border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-600"
@@ -552,7 +599,7 @@ export const WorkPage: React.FC = () => {
                 <input
                   type="text"
                   required
-                  placeholder="e.g. Cashier, Staff, Manager, VA"
+                  placeholder="e.g. Virtual Assistant, Cashier, Developer"
                   value={jobTitle}
                   onChange={(e) => setJobTitle(e.target.value)}
                   className="w-full px-3 py-2 text-xs border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-600"
@@ -562,31 +609,31 @@ export const WorkPage: React.FC = () => {
               <div className="grid grid-cols-2 gap-3">
                 <div>
                   <label className="block text-xs font-semibold text-slate-700 mb-1">
-                    Pay Type
+                    Pay Frequency
                   </label>
                   <select
                     value={payType}
-                    onChange={(e) => setPayType(e.target.value as 'hourly' | 'daily' | 'monthly')}
+                    onChange={(e) => setPayType(e.target.value as any)}
                     className="w-full px-3 py-2 text-xs border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-600 bg-white"
                   >
-                    <option value="hourly">Hourly Rate (₱/hr)</option>
-                    <option value="daily">Daily Wage (₱/day)</option>
-                    <option value="monthly">Monthly Salary (₱/mo)</option>
+                    <option value="hourly">Hourly Rate</option>
+                    <option value="daily">Daily Rate</option>
+                    <option value="monthly">Monthly Salary</option>
                   </select>
                 </div>
 
                 <div>
                   <label className="block text-xs font-semibold text-slate-700 mb-1">
-                    Rate Amount ({currencySymbol})
+                    Rate ({currencySymbol})
                   </label>
                   <input
                     type="number"
                     step="0.01"
                     required
-                    placeholder="e.g. 75.00"
+                    placeholder="0.00"
                     value={rate}
                     onChange={(e) => setRate(e.target.value)}
-                    className="w-full px-3 py-2 text-xs font-bold border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-600"
+                    className="w-full px-3 py-2 text-xs border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-600"
                   />
                 </div>
               </div>
@@ -602,7 +649,7 @@ export const WorkPage: React.FC = () => {
                 <button
                   type="submit"
                   disabled={submitting}
-                  className="px-4 py-2 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-semibold disabled:opacity-50"
+                  className="px-4 py-2 rounded-lg bg-primary-accent text-white text-xs font-semibold shadow-xs disabled:opacity-50"
                 >
                   {submitting ? 'Saving...' : 'Save Job'}
                 </button>
