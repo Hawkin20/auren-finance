@@ -133,25 +133,26 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       const now = new Date()
       const expiry = new Date(now.getTime() + 14 * 24 * 3600 * 1000)
 
+      const profilePayload = {
+        id: user.id,
+        email: user.email || '',
+        full_name: user.user_metadata?.full_name || '',
+        username: username.toLowerCase().trim(),
+        preferred_currency: preferredCurrency,
+        account_status: 'trial_active',
+        trial_started_at: now.toISOString(),
+        trial_expires_at: expiry.toISOString(),
+        trial_ends_at: expiry.toISOString(),
+        onboarding_completed: true,
+        updated_at: now.toISOString(),
+      }
+
       // Upsert profile row ensuring it exists and is marked trial_active
-      const { error: upsertErr } = await supabase
+      const { data: upsertedData, error: upsertErr } = await supabase
         .from('profiles')
-        .upsert(
-          {
-            id: user.id,
-            email: user.email || '',
-            full_name: user.user_metadata?.full_name || '',
-            username: username.toLowerCase().trim(),
-            preferred_currency: preferredCurrency,
-            account_status: 'trial_active',
-            trial_started_at: now.toISOString(),
-            trial_expires_at: expiry.toISOString(),
-            trial_ends_at: expiry.toISOString(),
-            onboarding_completed: true,
-            updated_at: now.toISOString(),
-          },
-          { onConflict: 'id' }
-        )
+        .upsert(profilePayload, { onConflict: 'id' })
+        .select()
+        .single()
 
       if (upsertErr) {
         // Try RPC if upsert fails
@@ -160,9 +161,22 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           p_username: username,
         })
         if (rpcErr) throw rpcErr
+
+        // Fetch fresh profile after RPC
+        const { data: fresh } = await supabase
+          .from('profiles')
+          .select('*')
+          .eq('id', user.id)
+          .maybeSingle()
+
+        if (fresh) {
+          setProfile(fresh as UserProfile)
+        }
+      } else if (upsertedData) {
+        // Immediately set local profile state so ProtectedRoute recognizes onboarded state without race condition
+        setProfile(upsertedData as UserProfile)
       }
 
-      await refreshProfile()
       return { success: true }
     } catch (err: unknown) {
       const message = err instanceof Error ? err.message : 'Failed to activate trial.'
@@ -173,7 +187,10 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const isAdmin = profile?.role === 'admin'
   const accountStatus: AccountStatus = profile?.account_status || 'onboarding_required'
-  const isOnboarded = Boolean(profile?.onboarding_completed && accountStatus !== 'onboarding_required')
+  const isOnboarded = Boolean(
+    (profile?.onboarding_completed || accountStatus === 'trial_active' || accountStatus === 'active') &&
+    accountStatus !== 'onboarding_required'
+  )
 
   return (
     <AuthContext.Provider

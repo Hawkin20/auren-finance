@@ -1,4 +1,4 @@
-import React, { useState } from 'react'
+import React, { useState, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useAuth } from '@/context/AuthContext'
 import {
@@ -13,8 +13,15 @@ import {
 import type { CurrencyCode } from '@/types'
 
 export const OnboardingPage: React.FC = () => {
-  const { user, profile, claimTrial } = useAuth()
+  const { user, profile, accountStatus, isOnboarded, claimTrial } = useAuth()
   const navigate = useNavigate()
+
+  // Auto-redirect if already active/onboarded
+  useEffect(() => {
+    if (isOnboarded || accountStatus === 'trial_active' || accountStatus === 'active') {
+      navigate('/', { replace: true })
+    }
+  }, [isOnboarded, accountStatus, navigate])
 
   const [username, setUsername] = useState(
     profile?.username || user?.email?.split('@')[0] || ''

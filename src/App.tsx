@@ -10,11 +10,13 @@ import { CalendarPage } from './pages/CalendarPage'
 import { SettingsPage } from './pages/SettingsPage'
 import { AuthPage } from './pages/AuthPage'
 import { OnboardingPage } from './pages/OnboardingPage'
-import { PlaceholderPage } from './pages/PlaceholderPage'
 import { AdminDashboardPage } from './pages/admin/AdminDashboardPage'
 import { ProtectedRoute } from './components/guards/ProtectedRoute'
 import { AdminRoute } from './components/guards/AdminRoute'
 import { PublicOnlyRoute } from './components/guards/PublicOnlyRoute'
+
+import { PrivacyPolicyPage } from './pages/PrivacyPolicyPage'
+import { TermsPage } from './pages/TermsPage'
 
 export function App() {
   return (
@@ -28,29 +30,9 @@ export function App() {
             <Route path="/auth" element={<AuthPage />} />
           </Route>
 
-          {/* ================= GENERAL PUBLIC PAGES ================= */}
-          <Route
-            path="/terms"
-            element={
-              <PlaceholderPage
-                title="Terms of Service"
-                subtitle="AUREN Finance Platform Terms"
-                phaseNumber={1}
-                description="Our standard terms protecting user data integrity, account ownership, and privacy."
-              />
-            }
-          />
-          <Route
-            path="/privacy"
-            element={
-              <PlaceholderPage
-                title="Privacy Policy"
-                subtitle="Data Protection & Zero-Knowledge Security"
-                phaseNumber={1}
-                description="We never sell, share, or access your private financial transactions without explicit compliance authorization."
-              />
-            }
-          />
+          {/* ================= GENERAL PUBLIC COMPLIANCE PAGES ================= */}
+          <Route path="/terms" element={<TermsPage />} />
+          <Route path="/privacy" element={<PrivacyPolicyPage />} />
 
           {/* ================= ONBOARDING GATE ================= */}
           <Route element={<ProtectedRoute />}>
