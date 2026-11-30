@@ -2,12 +2,15 @@ import React, { useState } from 'react'
 import { Outlet } from 'react-router-dom'
 import { Sidebar } from './Sidebar'
 import { Navbar } from './Navbar'
+import { BottomNav } from './BottomNav'
+import { QuickRecordModal } from '../ui/QuickRecordModal'
 
 export const AppLayout: React.FC = () => {
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false)
+  const [isQuickRecordOpen, setIsQuickRecordOpen] = useState(false)
 
   return (
-    <div className="flex min-h-screen bg-slate-50 text-slate-900">
+    <div className="flex min-h-screen bg-theme-page text-theme-body">
       {/* Desktop Sidebar */}
       <Sidebar className="hidden lg:flex" />
 
@@ -27,9 +30,22 @@ export const AppLayout: React.FC = () => {
       {/* Main Content Area */}
       <div className="flex-1 flex flex-col min-w-0">
         <Navbar onToggleSidebar={() => setMobileSidebarOpen(!mobileSidebarOpen)} />
-        <main className="flex-1 p-4 sm:p-6 lg:p-8 max-w-7xl w-full mx-auto">
+        <main className="flex-1 p-4 sm:p-6 lg:p-8 max-w-7xl w-full mx-auto pb-24 lg:pb-8">
           <Outlet />
         </main>
+
+        {/* Mobile Bottom Navigation with Floating Record Button */}
+        <BottomNav onQuickRecord={() => setIsQuickRecordOpen(true)} />
+
+        {/* Global Quick Record Modal */}
+        <QuickRecordModal
+          isOpen={isQuickRecordOpen}
+          onClose={() => setIsQuickRecordOpen(false)}
+          onSuccess={() => {
+            // Trigger window event or automatic refresh if needed
+            window.dispatchEvent(new Event('transaction_recorded'))
+          }}
+        />
       </div>
     </div>
   )
