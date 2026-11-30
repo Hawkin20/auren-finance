@@ -10,7 +10,7 @@ interface NavbarProps {
 }
 
 export const Navbar: React.FC<NavbarProps> = ({ onToggleSidebar }) => {
-  const { user, profile, isConfigured, signOut } = useAuth()
+  const { user, profile, isConfigured, openLogoutModal } = useAuth()
   const { language, setLanguage } = useLanguage()
 
   const avatar =
@@ -101,7 +101,7 @@ export const Navbar: React.FC<NavbarProps> = ({ onToggleSidebar }) => {
             </Link>
 
             <button
-              onClick={() => signOut()}
+              onClick={openLogoutModal}
               className="p-2 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition-colors ml-1"
               title="Sign Out"
             >

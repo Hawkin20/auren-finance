@@ -4,6 +4,7 @@ import { Sidebar } from './Sidebar'
 import { Navbar } from './Navbar'
 import { BottomNav } from './BottomNav'
 import { QuickRecordModal } from '../ui/QuickRecordModal'
+import { LogoutModal } from '../ui/LogoutModal'
 
 export const AppLayout: React.FC = () => {
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false)
@@ -46,6 +47,9 @@ export const AppLayout: React.FC = () => {
             window.dispatchEvent(new Event('transaction_recorded'))
           }}
         />
+
+        {/* Global Logout Confirmation Modal */}
+        <LogoutModal />
       </div>
     </div>
   )

@@ -12,6 +12,9 @@ interface AuthContextType {
   isAdmin: boolean
   accountStatus: AccountStatus
   isOnboarded: boolean
+  isLogoutModalOpen: boolean
+  openLogoutModal: () => void
+  closeLogoutModal: () => void
   signOut: () => Promise<void>
   refreshProfile: () => Promise<void>
   claimTrial: (preferredCurrency: string, username: string) => Promise<{ success: boolean; error?: string }>
@@ -26,6 +29,9 @@ const AuthContext = createContext<AuthContextType>({
   isAdmin: false,
   accountStatus: 'onboarding_required',
   isOnboarded: false,
+  isLogoutModalOpen: false,
+  openLogoutModal: () => {},
+  closeLogoutModal: () => {},
   signOut: async () => {},
   refreshProfile: async () => {},
   claimTrial: async () => ({ success: false }),
@@ -36,6 +42,10 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [session, setSession] = useState<Session | null>(null)
   const [profile, setProfile] = useState<UserProfile | null>(null)
   const [loading, setLoading] = useState<boolean>(true)
+  const [isLogoutModalOpen, setIsLogoutModalOpen] = useState<boolean>(false)
+
+  const openLogoutModal = () => setIsLogoutModalOpen(true)
+  const closeLogoutModal = () => setIsLogoutModalOpen(false)
 
   const fetchProfile = async (userId: string) => {
     if (!isSupabaseConfigured) return
@@ -129,6 +139,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   }, [])
 
   const signOut = async () => {
+    setIsLogoutModalOpen(false)
     if (isSupabaseConfigured) {
       await supabase.auth.signOut()
     }
@@ -217,6 +228,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         isAdmin,
         accountStatus,
         isOnboarded,
+        isLogoutModalOpen,
+        openLogoutModal,
+        closeLogoutModal,
         signOut,
         refreshProfile,
         claimTrial,

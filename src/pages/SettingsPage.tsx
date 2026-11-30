@@ -16,6 +16,7 @@ import {
   Download,
   Mail,
   Trash2,
+  LogOut,
 } from 'lucide-react'
 import type { AccentColor, CurrencyCode } from '@/types'
 
@@ -71,7 +72,7 @@ const ACCENT_PRESETS: {
 ]
 
 export const SettingsPage: React.FC = () => {
-  const { user, profile, refreshProfile } = useAuth()
+  const { user, profile, refreshProfile, openLogoutModal } = useAuth()
   const { themeMode, accentColor, setThemeMode, setAccentColor } = useTheme()
   const { language, setLanguage } = useLanguage()
 
@@ -419,7 +420,16 @@ export const SettingsPage: React.FC = () => {
             </div>
           </div>
 
-          <div className="pt-2 flex justify-end">
+          <div className="pt-2 flex items-center justify-between border-t border-slate-100">
+            <button
+              type="button"
+              onClick={openLogoutModal}
+              className="px-4 py-2 rounded-xl border border-rose-200 text-rose-600 hover:bg-rose-50 text-xs font-semibold flex items-center gap-2 transition-colors"
+            >
+              <LogOut className="w-3.5 h-3.5" />
+              <span>Sign Out of AUREN</span>
+            </button>
+
             <button
               type="submit"
               disabled={saving}

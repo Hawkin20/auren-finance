@@ -9,6 +9,7 @@ import {
   Clock,
   Settings,
   ShieldCheck,
+  LogOut,
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { useAuth } from '@/context/AuthContext'
@@ -30,7 +31,12 @@ const navItems = [
 
 export const Sidebar: React.FC<SidebarProps> = ({ className }) => {
   const location = useLocation()
-  const { isAdmin } = useAuth()
+  const { user, profile, isAdmin, openLogoutModal } = useAuth()
+
+  const avatar =
+    profile?.avatar_url ||
+    user?.user_metadata?.avatar_url ||
+    user?.user_metadata?.picture
 
   const allNavItems = isAdmin
     ? [...navItems, { label: 'Admin Console', icon: ShieldCheck, path: '/admin' }]
@@ -73,13 +79,49 @@ export const Sidebar: React.FC<SidebarProps> = ({ className }) => {
         </nav>
       </div>
 
-      {/* Footer Info / Badge */}
-      <div className="pt-4 border-t border-slate-100 text-[11px] text-slate-400 px-2 flex items-center justify-between">
-        <span>AUREN SaaS</span>
-        <span className="inline-flex items-center gap-1 text-primary-accent font-medium">
-          <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
-          Live
-        </span>
+      {/* Footer User Profile & Logout */}
+      <div className="pt-4 border-t border-slate-100 space-y-3">
+        {user && (
+          <div className="flex items-center justify-between p-2 rounded-xl bg-slate-50 border border-slate-200/60">
+            <Link to="/settings" className="flex items-center gap-2.5 min-w-0 hover:opacity-80 transition-opacity flex-1">
+              {avatar ? (
+                <img
+                  src={avatar}
+                  alt={profile?.full_name || 'User'}
+                  className="w-8 h-8 rounded-full object-cover border border-slate-200 shrink-0"
+                />
+              ) : (
+                <div className="w-8 h-8 rounded-full bg-primary-accent text-white font-bold text-xs flex items-center justify-center shrink-0 uppercase">
+                  {profile?.full_name ? profile.full_name[0] : user.email ? user.email[0] : 'U'}
+                </div>
+              )}
+              <div className="min-w-0 flex-1">
+                <span className="text-xs font-bold text-slate-800 block truncate leading-tight">
+                  {profile?.full_name || user.email?.split('@')[0]}
+                </span>
+                <span className="text-[10px] text-slate-400 block truncate leading-tight">
+                  {profile?.username ? `@${profile.username}` : 'Member'}
+                </span>
+              </div>
+            </Link>
+
+            <button
+              onClick={openLogoutModal}
+              className="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition-colors shrink-0 ml-1"
+              title="Sign Out"
+            >
+              <LogOut className="w-4 h-4" />
+            </button>
+          </div>
+        )}
+
+        <div className="text-[11px] text-slate-400 px-2 flex items-center justify-between">
+          <span>AUREN SaaS</span>
+          <span className="inline-flex items-center gap-1 text-primary-accent font-medium">
+            <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
+            Live
+          </span>
+        </div>
       </div>
     </aside>
   )
