@@ -42,15 +42,26 @@ export const AppLayout: React.FC = () => {
             <p className="text-[11px] text-slate-500">
               Crafted with care by{' '}
               <a
-                href="mailto:vincentecaldre25@gmail.com"
+                href="https://www.facebook.com/Ilove.tomboybaddie"
+                target="_blank"
+                rel="noopener noreferrer"
                 className="font-bold text-slate-700 hover:text-primary-accent transition-colors underline decoration-slate-300 underline-offset-2"
               >
                 Vincent Paul Ecaldre
               </a>
               {' '}&bull;{' '}
               <a
+                href="https://www.facebook.com/Ilove.tomboybaddie"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-primary-accent hover:underline font-semibold"
+              >
+                Facebook
+              </a>
+              {' '}&bull;{' '}
+              <a
                 href="mailto:vincentecaldre25@gmail.com"
-                className="text-primary-accent hover:underline font-medium"
+                className="text-slate-500 hover:underline font-medium"
               >
                 vincentecaldre25@gmail.com
               </a>

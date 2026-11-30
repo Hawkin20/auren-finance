@@ -362,11 +362,30 @@ export const AuthPage: React.FC = () => {
               ← Return to Dashboard
             </Link>
             <p className="text-[10px] text-slate-400 pt-3 border-t border-slate-100">
-              Developed by <span className="font-semibold text-slate-600">Vincent Paul Ecaldre</span>
-              <br />
-              <a href="mailto:vincentecaldre25@gmail.com" className="text-emerald-700 hover:underline">
-                vincentecaldre25@gmail.com
+              Developed by{' '}
+              <a
+                href="https://www.facebook.com/Ilove.tomboybaddie"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="font-semibold text-slate-700 hover:text-emerald-700 underline"
+              >
+                Vincent Paul Ecaldre
               </a>
+              <br />
+              <span className="flex items-center justify-center gap-2 mt-0.5">
+                <a
+                  href="https://www.facebook.com/Ilove.tomboybaddie"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-emerald-700 hover:underline font-medium"
+                >
+                  Facebook Profile
+                </a>
+                <span>•</span>
+                <a href="mailto:vincentecaldre25@gmail.com" className="text-slate-500 hover:underline">
+                  vincentecaldre25@gmail.com
+                </a>
+              </span>
             </p>
           </div>
         </div>

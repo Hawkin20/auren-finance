@@ -124,17 +124,36 @@ export const Sidebar: React.FC<SidebarProps> = ({ className }) => {
         </div>
 
         {/* Creator Credits */}
-        <div className="pt-2 border-t border-slate-100 text-center px-1">
+        <div className="pt-2 border-t border-slate-100 text-center px-1 space-y-0.5">
           <span className="text-[10px] text-slate-400 block leading-tight">
             Created by
           </span>
           <a
-            href="mailto:vincentecaldre25@gmail.com"
-            className="text-[11px] font-bold text-slate-700 hover:text-primary-accent transition-colors block truncate mt-0.5"
-            title="vincentecaldre25@gmail.com"
+            href="https://www.facebook.com/Ilove.tomboybaddie"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="text-[11px] font-bold text-slate-700 hover:text-primary-accent transition-colors block truncate"
+            title="Vincent Paul Ecaldre Facebook Profile"
           >
             Vincent Paul Ecaldre
           </a>
+          <div className="flex items-center justify-center gap-2 text-[9px] text-slate-400">
+            <a
+              href="https://www.facebook.com/Ilove.tomboybaddie"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="text-primary-accent hover:underline font-semibold"
+            >
+              Facebook
+            </a>
+            <span>•</span>
+            <a
+              href="mailto:vincentecaldre25@gmail.com"
+              className="hover:text-slate-600"
+            >
+              Email
+            </a>
+          </div>
         </div>
       </div>
     </aside>
