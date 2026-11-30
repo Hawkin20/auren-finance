@@ -1,0 +1,27 @@
+{
+  "short_name": "AUREN",
+  "name": "AUREN Finance",
+  "description": "Work. Life. In Balance. Premium personal finance and work hours management.",
+  "start_url": "/",
+  "id": "/",
+  "display": "standalone",
+  "background_color": "#0E3322",
+  "theme_color": "#1B5E3F",
+  "orientation": "portrait",
+  "scope": "/",
+  "icons": [
+    {
+      "src": "/favicon.svg",
+      "sizes": "48x48 72x72 96x96 128x128 192x192 256x256",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    },
+    {
+      "src": "/auren-app-icon.svg",
+      "sizes": "512x512 1024x1024",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ],
+  "categories": ["finance", "productivity", "utilities"]
+}
