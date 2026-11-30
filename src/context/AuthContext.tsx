@@ -44,13 +44,28 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         .from('profiles')
         .select('*')
         .eq('id', userId)
-        .single()
+        .maybeSingle()
 
       if (!error && data) {
         setProfile(data as UserProfile)
-      } else if (error && error.code === 'PGRST116') {
-        // Profile not created by trigger yet, handle gracefully
-        console.warn('Profile not yet created for user:', userId)
+      } else if (!data) {
+        // Automatically insert profile row if trigger didn't fire
+        const { data: inserted, error: insertErr } = await supabase
+          .from('profiles')
+          .insert({
+            id: userId,
+            email: user?.email || '',
+            full_name: user?.user_metadata?.full_name || '',
+            username: user?.email?.split('@')[0] || 'user',
+            account_status: 'onboarding_required',
+            role: 'user',
+          })
+          .select()
+          .single()
+
+        if (!insertErr && inserted) {
+          setProfile(inserted as UserProfile)
+        }
       }
     } catch (err) {
       console.warn('Failed to fetch profile:', err)
@@ -115,20 +130,17 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
 
     try {
-      // 1. Try RPC claim_user_trial
-      const { error: rpcErr } = await supabase.rpc('claim_user_trial', {
-        p_currency: preferredCurrency,
-        p_username: username,
-      })
+      const now = new Date()
+      const expiry = new Date(now.getTime() + 14 * 24 * 3600 * 1000)
 
-      if (rpcErr) {
-        // Fallback to direct table update if RPC not run yet
-        const now = new Date()
-        const expiry = new Date(now.getTime() + 14 * 24 * 3600 * 1000)
-
-        const { error: updateErr } = await supabase
-          .from('profiles')
-          .update({
+      // Upsert profile row ensuring it exists and is marked trial_active
+      const { error: upsertErr } = await supabase
+        .from('profiles')
+        .upsert(
+          {
+            id: user.id,
+            email: user.email || '',
+            full_name: user.user_metadata?.full_name || '',
             username: username.toLowerCase().trim(),
             preferred_currency: preferredCurrency,
             account_status: 'trial_active',
@@ -136,16 +148,25 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
             trial_expires_at: expiry.toISOString(),
             trial_ends_at: expiry.toISOString(),
             onboarding_completed: true,
-          })
-          .eq('id', user.id)
+            updated_at: now.toISOString(),
+          },
+          { onConflict: 'id' }
+        )
 
-        if (updateErr) throw updateErr
+      if (upsertErr) {
+        // Try RPC if upsert fails
+        const { error: rpcErr } = await supabase.rpc('claim_user_trial', {
+          p_currency: preferredCurrency,
+          p_username: username,
+        })
+        if (rpcErr) throw rpcErr
       }
 
       await refreshProfile()
       return { success: true }
     } catch (err: unknown) {
       const message = err instanceof Error ? err.message : 'Failed to activate trial.'
+      console.error('claimTrial error:', err)
       return { success: false, error: message }
     }
   }
