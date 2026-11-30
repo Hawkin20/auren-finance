@@ -9,9 +9,6 @@
     "lint": "eslint .",
     "preview": "vite preview"
   },
-  "overrides": {
-    "rollup": "npm:@rollup/wasm-node"
-  },
   "dependencies": {
     "@supabase/supabase-js": "^2.49.1",
     "@tanstack/react-query": "^5.108.4",
@@ -24,7 +21,6 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
-    "@rollup/wasm-node": "^4.34.8",
     "@types/node": "^22.13.4",
     "@types/react": "^19.0.0",
     "@types/react-dom": "^19.0.0",
