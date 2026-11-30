@@ -6,6 +6,7 @@ import { WalletsPage } from './pages/WalletsPage'
 import { TransactionsPage } from './pages/TransactionsPage'
 import { BudgetsPage } from './pages/BudgetsPage'
 import { WorkPage } from './pages/WorkPage'
+import { CalendarPage } from './pages/CalendarPage'
 import { SettingsPage } from './pages/SettingsPage'
 import { AuthPage } from './pages/AuthPage'
 import { OnboardingPage } from './pages/OnboardingPage'
@@ -65,17 +66,7 @@ export function App() {
               <Route path="transactions" element={<TransactionsPage />} />
               <Route path="budgets" element={<BudgetsPage />} />
               <Route path="work" element={<WorkPage />} />
-              <Route
-                path="calendar"
-                element={
-                  <PlaceholderPage
-                    title="Calendar & Due Dates"
-                    subtitle="Track bills due dates, paydays, and family milestones"
-                    phaseNumber={8}
-                    description="Araw-araw na kalendaryo para sa bayaran ng kuryente, tubig, upa, at sahod."
-                  />
-                }
-              />
+              <Route path="calendar" element={<CalendarPage />} />
               <Route path="settings" element={<SettingsPage />} />
             </Route>
           </Route>
