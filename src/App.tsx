@@ -5,6 +5,7 @@ import { DashboardPage } from './pages/DashboardPage'
 import { WalletsPage } from './pages/WalletsPage'
 import { TransactionsPage } from './pages/TransactionsPage'
 import { BudgetsPage } from './pages/BudgetsPage'
+import { WorkPage } from './pages/WorkPage'
 import { SettingsPage } from './pages/SettingsPage'
 import { AuthPage } from './pages/AuthPage'
 import { OnboardingPage } from './pages/OnboardingPage'
@@ -63,17 +64,7 @@ export function App() {
               <Route path="wallets" element={<WalletsPage />} />
               <Route path="transactions" element={<TransactionsPage />} />
               <Route path="budgets" element={<BudgetsPage />} />
-              <Route
-                path="work"
-                element={
-                  <PlaceholderPage
-                    title="Work & Attendance Tracking"
-                    subtitle="Track shift hours, clock-ins, breaks, and overtime"
-                    phaseNumber={6}
-                    description="Attendance tracker para sa shifts at oras ng trabaho para automated ang computation ng sahod."
-                  />
-                }
-              />
+              <Route path="work" element={<WorkPage />} />
               <Route
                 path="calendar"
                 element={
