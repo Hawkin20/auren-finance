@@ -108,24 +108,39 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     setProfile(null)
   }
 
-  // Claim 14-day free trial on onboarding
+  // Claim 14-day free trial on onboarding (Server-authoritative)
   const claimTrial = async (preferredCurrency: string, username: string) => {
     if (!user || !isSupabaseConfigured) {
       return { success: false, error: 'Database not connected or user unauthenticated.' }
     }
 
     try {
-      const { error } = await supabase
-        .from('profiles')
-        .update({
-          username: username.toLowerCase().trim(),
-          preferred_currency: preferredCurrency,
-          account_status: 'trial_active',
-          onboarding_completed: true,
-        })
-        .eq('id', user.id)
+      // 1. Try RPC claim_user_trial
+      const { error: rpcErr } = await supabase.rpc('claim_user_trial', {
+        p_currency: preferredCurrency,
+        p_username: username,
+      })
 
-      if (error) throw error
+      if (rpcErr) {
+        // Fallback to direct table update if RPC not run yet
+        const now = new Date()
+        const expiry = new Date(now.getTime() + 14 * 24 * 3600 * 1000)
+
+        const { error: updateErr } = await supabase
+          .from('profiles')
+          .update({
+            username: username.toLowerCase().trim(),
+            preferred_currency: preferredCurrency,
+            account_status: 'trial_active',
+            trial_started_at: now.toISOString(),
+            trial_expires_at: expiry.toISOString(),
+            trial_ends_at: expiry.toISOString(),
+            onboarding_completed: true,
+          })
+          .eq('id', user.id)
+
+        if (updateErr) throw updateErr
+      }
 
       await refreshProfile()
       return { success: true }

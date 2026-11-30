@@ -19,6 +19,8 @@ export interface UserProfile {
   secondary_currency: CurrencyCode
   role: UserRole
   account_status: AccountStatus
+  trial_started_at?: string | null
+  trial_expires_at?: string | null
   trial_ends_at?: string | null
   onboarding_completed: boolean
   created_at: string
