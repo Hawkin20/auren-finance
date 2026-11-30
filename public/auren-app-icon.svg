@@ -1,0 +1,53 @@
+<svg viewBox="0 0 1024 1024" width="1024" height="1024" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <!-- Dark Forest Radial Gradient with 3D Depth -->
+    <radialGradient id="appBgGrad" cx="35%" cy="25%" r="85%">
+      <stop offset="0%" stopColor="#257A54" />
+      <stop offset="45%" stopColor="#144C33" />
+      <stop offset="80%" stopColor="#0D3322" />
+      <stop offset="100%" stopColor="#071E14" />
+    </radialGradient>
+
+    <!-- Champagne Gold Gradient -->
+    <linearGradient id="goldGrad1024" x1="0%" y1="100%" x2="100%" y2="0%">
+      <stop offset="0%" stopColor="#C49A58" />
+      <stop offset="50%" stopColor="#EAD0A5" />
+      <stop offset="100%" stopColor="#D4AF7C" />
+    </linearGradient>
+
+    <!-- Subtle Golden Border Glow -->
+    <linearGradient id="borderGrad1024" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stopColor="#D4AF7C" stopOpacity="0.8" />
+      <stop offset="50%" stopColor="#1B5E3F" stopOpacity="0.3" />
+      <stop offset="100%" stopColor="#D4AF7C" stopOpacity="0.6" />
+    </linearGradient>
+
+    <!-- Drop Shadow Filter for Mark -->
+    <filter id="shadow1024" x="-10%" y="-10%" width="120%" height="120%">
+      <feDropShadow dx="0" dy="16" stdDeviation="20" flood-color="#000000" flood-opacity="0.4" />
+    </filter>
+  </defs>
+
+  <!-- Squircle / Rounded App Tile Background -->
+  <rect x="32" y="32" width="960" height="960" rx="220" fill="url(#appBgGrad)" stroke="url(#borderGrad1024)" stroke-width="12" />
+
+  <!-- Inner Soft Bevel Highlight -->
+  <rect x="44" y="44" width="936" height="936" rx="208" fill="none" stroke="#FFFFFF" stroke-opacity="0.08" stroke-width="4" />
+
+  <!-- Group with Shadow Filter -->
+  <g filter="url(#shadow1024)" transform="translate(162, 180) scale(7)">
+    <!-- Left Diagonal Leg of 'A' -->
+    <path d="M 12 78 L 46 12 L 53 12 L 27 78 Z" fill="#F8FAFC" />
+
+    <!-- Right Diagonal Leg of 'A' -->
+    <path d="M 48 12 L 54 12 L 88 78 L 74 78 L 52 35 Z" fill="#E2E8F0" />
+
+    <!-- 3 Rising Financial Growth Bars -->
+    <rect x="36" y="66" width="5" height="12" rx="1" fill="url(#goldGrad1024)" />
+    <rect x="45" y="58" width="5.5" height="20" rx="1" fill="url(#goldGrad1024)" />
+    <rect x="54.5" y="50" width="5.5" height="28" rx="1" fill="url(#goldGrad1024)" />
+
+    <!-- Iconic Champagne Gold Swoosh / Arc -->
+    <path d="M 10 77 C 28 54, 52 38, 92 34 C 62 44, 38 62, 10 77 Z" fill="url(#goldGrad1024)" />
+  </g>
+</svg>

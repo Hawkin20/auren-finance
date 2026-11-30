@@ -28,10 +28,10 @@ const ACCENT_PRESETS: {
 }[] = [
   {
     id: 'emerald',
-    name: 'Emerald Green',
-    color: '#047857',
-    bgLight: '#ecfdf5',
-    desc: 'Classic financial calmness',
+    name: 'Forest Green (Official)',
+    color: '#1B5E3F',
+    bgLight: '#f0f9f4',
+    desc: 'Trust & Prosperity • Official Brand Mark',
   },
   {
     id: 'ocean',
@@ -56,10 +56,10 @@ const ACCENT_PRESETS: {
   },
   {
     id: 'amber',
-    name: 'Warm Amber',
-    color: '#d97706',
-    bgLight: '#fffbeb',
-    desc: 'Golden sunlight & optimism',
+    name: 'Champagne Gold (Official)',
+    color: '#D4AF7C',
+    bgLight: '#fdfbf7',
+    desc: 'Success & Premium • Dynamic Growth Swoosh',
   },
   {
     id: 'slate',

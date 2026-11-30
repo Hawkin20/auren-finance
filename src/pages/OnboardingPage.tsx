@@ -9,6 +9,7 @@ import {
   AlertCircle,
   Clock,
 } from 'lucide-react'
+import { AurenLogo } from '@/components/brand/AurenLogo'
 
 import type { CurrencyCode } from '@/types'
 
@@ -68,14 +69,14 @@ export const OnboardingPage: React.FC = () => {
     <div className="min-h-screen flex items-center justify-center bg-slate-50 p-4 sm:p-6">
       <div className="max-w-lg w-full bg-white rounded-3xl border border-slate-200 shadow-sm p-6 sm:p-10 space-y-8">
         {/* Brand & Step indicator */}
-        <div className="text-center space-y-2">
-          <div className="w-12 h-12 rounded-2xl bg-emerald-700 text-white flex items-center justify-center font-bold text-xl mx-auto shadow-md shadow-emerald-700/20">
-            A
+        <div className="text-center space-y-3">
+          <div className="flex justify-center">
+            <AurenLogo variant="full" size="md" />
           </div>
-          <span className="text-[11px] font-bold text-emerald-700 uppercase tracking-widest block">
+          <span className="text-[10px] font-bold text-primary-accent uppercase tracking-widest block pt-2">
             Step 1 of 1 • Account Setup
           </span>
-          <h1 className="text-2xl font-extrabold text-slate-900">
+          <h1 className="text-xl sm:text-2xl font-extrabold text-slate-900">
             Welcome to AUREN Finance
           </h1>
           <p className="text-xs text-slate-500 max-w-sm mx-auto">

@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { Menu, User, LogOut, CheckCircle2, AlertTriangle, Globe } from 'lucide-react'
 import { useAuth } from '@/context/AuthContext'
 import { useLanguage } from '@/context/LanguageContext'
+import { AurenLogo } from '@/components/brand/AurenLogo'
 
 interface NavbarProps {
   onToggleSidebar?: () => void
@@ -27,8 +28,11 @@ export const Navbar: React.FC<NavbarProps> = ({ onToggleSidebar }) => {
         >
           <Menu className="w-5 h-5" />
         </button>
-        <div className="flex items-center gap-2">
-          <span className="text-[11px] font-bold uppercase tracking-wider text-primary-accent bg-primary-accent-light px-2.5 py-1 rounded-lg border border-primary-accent/20">
+        <div className="flex items-center gap-2.5">
+          <Link to="/" className="lg:hidden flex items-center">
+            <AurenLogo variant="horizontal" size="sm" />
+          </Link>
+          <span className="hidden lg:inline-flex text-[11px] font-bold uppercase tracking-wider text-primary-accent bg-primary-accent-light px-2.5 py-1 rounded-lg border border-primary-accent/20">
             AUREN Workspace
           </span>
         </div>

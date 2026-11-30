@@ -11,6 +11,7 @@ import {
   AlertCircle,
   CheckCircle2,
 } from 'lucide-react'
+import { AurenLogo } from '@/components/brand/AurenLogo'
 
 export const AuthPage: React.FC = () => {
   const navigate = useNavigate()
@@ -118,17 +119,7 @@ export const AuthPage: React.FC = () => {
 
         <div className="relative z-10">
           <Link to="/" className="inline-flex items-center gap-3 group">
-            <div className="w-12 h-12 rounded-2xl bg-white/10 backdrop-blur border border-white/20 flex items-center justify-center font-bold text-white shadow-xl">
-              <span className="text-2xl text-emerald-400">A</span>
-            </div>
-            <div className="flex flex-col">
-              <span className="font-extrabold tracking-widest text-white text-lg">
-                AUREN
-              </span>
-              <span className="text-xs tracking-widest text-emerald-400 font-semibold uppercase">
-                Finance
-              </span>
-            </div>
+            <AurenLogo variant="horizontal" size="md" isDark />
           </Link>
         </div>
 
@@ -166,6 +157,9 @@ export const AuthPage: React.FC = () => {
       {/* 25% Right-Side Clean Authentication Form */}
       <div className="md:w-5/12 lg:w-1/4 p-6 sm:p-10 flex flex-col justify-center bg-white border-l border-slate-200/80">
         <div className="w-full max-w-sm mx-auto space-y-6">
+          <div className="md:hidden flex justify-center pb-2">
+            <AurenLogo variant="full" size="md" />
+          </div>
           <div>
             <h2 className="text-2xl font-bold text-slate-900">
               {isSignUp ? 'Create your account' : 'Welcome back'}

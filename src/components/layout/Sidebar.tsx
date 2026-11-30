@@ -12,6 +12,7 @@ import {
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { useAuth } from '@/context/AuthContext'
+import { AurenLogo } from '@/components/brand/AurenLogo'
 
 interface SidebarProps {
   className?: string
@@ -44,24 +45,9 @@ export const Sidebar: React.FC<SidebarProps> = ({ className }) => {
     >
       <div className="space-y-6">
         {/* Brand Header */}
-        <Link to="/" className="flex items-center gap-3 px-2 group">
-          <div className="w-10 h-10 rounded-xl bg-primary-accent flex items-center justify-center text-white font-bold shadow-primary-accent group-hover:scale-105 transition-transform">
-            <span className="text-xl tracking-tighter">A</span>
-          </div>
-          <div className="flex flex-col">
-            <span className="font-extrabold tracking-wider text-slate-900 text-sm">
-              AUREN
-            </span>
-            <span className="text-[10px] tracking-widest text-primary-accent font-semibold uppercase">
-              Finance
-            </span>
-          </div>
+        <Link to="/" className="flex items-center px-1.5 py-1 group hover:opacity-95 transition-opacity">
+          <AurenLogo variant="horizontal" size="sm" />
         </Link>
-
-        {/* Tagline */}
-        <div className="px-2.5 py-1.5 bg-primary-accent-light rounded-lg border border-primary-accent/20 text-[10px] text-primary-accent-dark font-bold tracking-wide">
-          WORK. LIFE. IN BALANCE.
-        </div>
 
         {/* Navigation Links */}
         <nav className="space-y-1">
