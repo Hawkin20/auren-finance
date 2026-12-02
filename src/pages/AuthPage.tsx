@@ -1,4 +1,4 @@
-import React, { useState } from 'react'
+import React, { useState, useEffect } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { supabase, isSupabaseConfigured } from '@/lib/supabase'
 import {
@@ -23,6 +23,21 @@ export const AuthPage: React.FC = () => {
   const [loading, setLoading] = useState(false)
   const [errorMessage, setErrorMessage] = useState<string | null>(null)
   const [successMessage, setSuccessMessage] = useState<string | null>(null)
+
+  // Surface OAuth errors returned in URL query or hash by Supabase
+  useEffect(() => {
+    const searchParams = new URLSearchParams(window.location.search)
+    const hashParams = new URLSearchParams(window.location.hash.replace(/^#/, ''))
+    const errDesc =
+      searchParams.get('error_description') ||
+      hashParams.get('error_description') ||
+      searchParams.get('error') ||
+      hashParams.get('error')
+
+    if (errDesc) {
+      setErrorMessage(decodeURIComponent(errDesc.replace(/\+/g, ' ')))
+    }
+  }, [])
 
   // 1-Click Social Sign-In (Google & Facebook)
   const handleOAuth = async (provider: 'google' | 'facebook') => {
