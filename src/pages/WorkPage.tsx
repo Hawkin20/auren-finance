@@ -25,6 +25,7 @@ import {
 import { useAuth } from '@/context/AuthContext'
 import { supabase } from '@/lib/supabase'
 import { SUPPORTED_CURRENCIES, getCurrencySymbol, fetchLiveExchangeRate } from '@/lib/fx'
+import { downloadFormattedExcel } from '@/lib/exportReport'
 import type { Job, AttendanceRecord, AttendanceStatus, PayrollFrequency, Wallet, CurrencyCode } from '@/types'
 
 const STATUS_OPTIONS: {
@@ -610,6 +611,58 @@ export const WorkPage: React.FC = () => {
     URL.revokeObjectURL(url)
   }
 
+  const handleExportWorkExcel = () => {
+    if (monthRecords.length === 0) return
+    const monthLabel = currentMonth.toLocaleDateString('en-US', { month: 'long', year: 'numeric' })
+    downloadFormattedExcel({
+      filename: `AUREN_WorkLog_${currentMonth.getFullYear()}_${String(currentMonth.getMonth() + 1).padStart(2, '0')}.xls`,
+      title: 'Work & Payroll Report',
+      subtitle: `${monthLabel} Attendance & Earnings`,
+      generatedBy: profile?.full_name || user?.email || '',
+      summary: [
+        { label: 'Worked Days', value: `${workedDaysCount} days`, color: '#1B5E3F' },
+        { label: 'Regular Hours', value: `${totalRegularHours.toFixed(1)} hrs`, color: '#0F172A' },
+        { label: 'Overtime Hours', value: `${totalOvertimeHours.toFixed(1)} hrs`, color: '#B45309' },
+        {
+          label: 'Estimated Gross Pay',
+          value: `${currencySymbol}${totalEstimatedEarnings.toLocaleString('en-US', { minimumFractionDigits: 2 })}`,
+          color: '#15803D',
+        },
+      ],
+      columns: [
+        { header: 'Date', align: 'center' },
+        { header: 'Job / Employer', align: 'left' },
+        { header: 'Status', align: 'center' },
+        { header: 'Regular (hrs)', align: 'right' },
+        { header: 'OT (hrs)', align: 'right' },
+        { header: `Earnings (${jobCurrCode})`, align: 'right', isCurrency: true },
+        { header: 'Notes', align: 'left' },
+      ],
+      rows: monthRecords.map((r) => {
+        const jobObj = jobs.find((j) => j.id === r.job_id)
+        const jobLabel = jobObj ? `${jobObj.job_title} — ${jobObj.employer_name}` : 'Job'
+        return [
+          r.date,
+          jobLabel,
+          (r.status || 'present').toUpperCase(),
+          Number(r.regular_hours ?? r.total_hours ?? 0).toFixed(2),
+          Number(r.overtime_hours || 0).toFixed(2),
+          Number(r.estimated_earnings || 0),
+          r.notes || '-',
+        ]
+      }),
+      footerTotals: [
+        'TOTAL',
+        `${workedDaysCount} worked days`,
+        '',
+        totalRegularHours.toFixed(2),
+        totalOvertimeHours.toFixed(2),
+        totalEstimatedEarnings,
+        '',
+      ],
+    })
+  }
+
   return (
     <div className="space-y-6">
       {/* TOP HEADER */}
@@ -630,14 +683,23 @@ export const WorkPage: React.FC = () => {
 
         <div className="flex items-center gap-2 flex-wrap">
           {monthRecords.length > 0 && (
-            <button
-              onClick={handleExportWorkCSV}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold transition-colors"
-              title="Download monthly work log as CSV"
-            >
-              <Download className="w-3.5 h-3.5 text-[#1B5E3F]" />
-              <span>Export CSV</span>
-            </button>
+            <>
+              <button
+                onClick={handleExportWorkExcel}
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-emerald-200 bg-emerald-50 hover:bg-emerald-100 text-[#1B5E3F] text-xs font-bold transition-colors"
+                title="Download styled Excel Report (.xls)"
+              >
+                <Download className="w-3.5 h-3.5" />
+                <span>Excel Report</span>
+              </button>
+              <button
+                onClick={handleExportWorkCSV}
+                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-600 text-xs font-semibold transition-colors"
+                title="Download raw CSV"
+              >
+                <span>CSV</span>
+              </button>
+            </>
           )}
           {activeJob && (
             <button

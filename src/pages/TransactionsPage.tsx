@@ -10,6 +10,7 @@ import {
 } from 'lucide-react'
 import { useAuth } from '@/context/AuthContext'
 import { supabase } from '@/lib/supabase'
+import { downloadFormattedExcel } from '@/lib/exportReport'
 import type { Transaction, TransactionType, Wallet } from '@/types'
 
 const CATEGORIES = {
@@ -219,6 +220,44 @@ export const TransactionsPage: React.FC = () => {
     URL.revokeObjectURL(url)
   }
 
+  const handleExportExcel = () => {
+    if (filteredTransactions.length === 0) return
+    const netBalance = totalIncome - totalExpense
+    downloadFormattedExcel({
+      filename: `AUREN_MoneyFlow_${new Date().toISOString().split('T')[0]}.xls`,
+      title: 'Money Flow Report',
+      subtitle: 'Income & Expense Statement',
+      generatedBy: profile?.full_name || user?.email || '',
+      summary: [
+        { label: 'Total Money In', value: `+${currencySymbol}${totalIncome.toLocaleString('en-US', { minimumFractionDigits: 2 })}`, color: '#15803D' },
+        { label: 'Total Money Out', value: `-${currencySymbol}${totalExpense.toLocaleString('en-US', { minimumFractionDigits: 2 })}`, color: '#DC2626' },
+        { label: 'Net Cash Flow', value: `${netBalance >= 0 ? '+' : '-'}${currencySymbol}${Math.abs(netBalance).toLocaleString('en-US', { minimumFractionDigits: 2 })}`, color: netBalance >= 0 ? '#1B5E3F' : '#DC2626' },
+        { label: 'Total Records', value: `${filteredTransactions.length} entries`, color: '#0F172A' },
+      ],
+      columns: [
+        { header: 'Date', align: 'center' },
+        { header: 'Type', align: 'center' },
+        { header: 'Category', align: 'left' },
+        { header: 'Description / Notes', align: 'left' },
+        { header: 'Wallet', align: 'left' },
+        { header: `Amount (${currencySymbol})`, align: 'right', isCurrency: true },
+      ],
+      rows: filteredTransactions.map((tx) => {
+        const wallet = wallets.find((w) => w.id === tx.wallet_id)
+        const signed = tx.type === 'income' ? Number(tx.amount) : -Math.abs(Number(tx.amount))
+        return [
+          tx.date,
+          tx.type.toUpperCase(),
+          tx.category || 'Uncategorized',
+          tx.description || tx.category || '-',
+          wallet?.name || 'Wallet',
+          signed,
+        ]
+      }),
+      footerTotals: ['TOTAL', '', '', '', `${filteredTransactions.length} records`, netBalance],
+    })
+  }
+
   return (
     <div className="space-y-6">
       {/* Top Header */}
@@ -235,15 +274,24 @@ export const TransactionsPage: React.FC = () => {
           </p>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2 flex-wrap">
+          <button
+            onClick={handleExportExcel}
+            disabled={filteredTransactions.length === 0}
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-emerald-200 bg-emerald-50 hover:bg-emerald-100 text-[#1B5E3F] text-xs font-bold transition-colors disabled:opacity-40"
+            title="Download styled Excel Report (.xls)"
+          >
+            <Download className="w-3.5 h-3.5" />
+            <span>Excel Report</span>
+          </button>
+
           <button
             onClick={handleExportCSV}
             disabled={filteredTransactions.length === 0}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold transition-colors disabled:opacity-40"
-            title="Download transactions as Excel / CSV"
+            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-600 text-xs font-semibold transition-colors disabled:opacity-40"
+            title="Download raw CSV"
           >
-            <Download className="w-3.5 h-3.5 text-primary-accent" />
-            <span>Export CSV</span>
+            <span>CSV</span>
           </button>
 
           <button
