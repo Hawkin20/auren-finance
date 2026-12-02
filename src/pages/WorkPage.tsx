@@ -18,6 +18,8 @@ import {
   TrendingUp,
   Star,
   Wallet as WalletIcon,
+  Trash2,
+  Archive,
 } from 'lucide-react'
 import { useAuth } from '@/context/AuthContext'
 import { supabase } from '@/lib/supabase'
@@ -171,9 +173,14 @@ export const WorkPage: React.FC = () => {
     fetchData()
   }, [user, isConfigured])
 
+  const activeJobs = useMemo(
+    () => jobs.filter((j) => j.is_active !== false),
+    [jobs]
+  )
+
   const activeJob = useMemo(
-    () => jobs.find((j) => j.id === selectedJobId) || jobs[0] || null,
-    [jobs, selectedJobId]
+    () => activeJobs.find((j) => j.id === selectedJobId) || activeJobs[0] || null,
+    [activeJobs, selectedJobId]
   )
 
   // Sync Daily Editor when selectedDateStr or selectedJobId or records change
@@ -377,6 +384,55 @@ export const WorkPage: React.FC = () => {
       await fetchData()
     } catch (err: unknown) {
       setErrorMsg(err instanceof Error ? err.message : 'Failed to save job.')
+    } finally {
+      setSavingJob(false)
+    }
+  }
+
+  // Archive / Mark Job as Resigned (keeps past attendance history)
+  const handleArchiveJob = async (jobId: string) => {
+    if (!confirm('Mark this job as Resigned / Archived? Your past attendance & earnings records will be safely preserved.')) return
+    setSavingJob(true)
+    setErrorMsg(null)
+    try {
+      const { error } = await supabase
+        .from('jobs')
+        .update({ is_active: false, end_date: todayStr })
+        .eq('id', jobId)
+      if (error) throw error
+
+      const remaining = jobs.filter((j) => j.id !== jobId && j.is_active !== false)
+      setSelectedJobId(remaining[0]?.id || '')
+      setIsJobModalOpen(false)
+      setEditingJobId(null)
+      setFeedbackMsg('Job archived! You can add a new job anytime.')
+      setTimeout(() => setFeedbackMsg(null), 4000)
+      await fetchData()
+    } catch (err: unknown) {
+      setErrorMsg(err instanceof Error ? err.message : 'Failed to archive job.')
+    } finally {
+      setSavingJob(false)
+    }
+  }
+
+  // Permanently Delete Job
+  const handleDeleteJob = async (jobId: string) => {
+    if (!confirm('Permanently DELETE this job and its linked attendance records? This cannot be undone.')) return
+    setSavingJob(true)
+    setErrorMsg(null)
+    try {
+      const { error } = await supabase.from('jobs').delete().eq('id', jobId)
+      if (error) throw error
+
+      const remaining = jobs.filter((j) => j.id !== jobId && j.is_active !== false)
+      setSelectedJobId(remaining[0]?.id || '')
+      setIsJobModalOpen(false)
+      setEditingJobId(null)
+      setFeedbackMsg('Job removed successfully.')
+      setTimeout(() => setFeedbackMsg(null), 4000)
+      await fetchData()
+    } catch (err: unknown) {
+      setErrorMsg(err instanceof Error ? err.message : 'Failed to delete job.')
     } finally {
       setSavingJob(false)
     }
@@ -592,8 +648,8 @@ export const WorkPage: React.FC = () => {
         </div>
       </div>
 
-      {/* EMPTY STATE IF NO JOBS */}
-      {!loading && jobs.length === 0 ? (
+      {/* EMPTY STATE IF NO ACTIVE JOBS */}
+      {!loading && activeJobs.length === 0 ? (
         <div className="p-10 rounded-3xl bg-theme-card border border-theme text-center space-y-4">
           <div className="w-14 h-14 rounded-2xl bg-emerald-50 text-[#1B5E3F] flex items-center justify-center mx-auto">
             <Briefcase className="w-7 h-7" />
@@ -860,7 +916,7 @@ export const WorkPage: React.FC = () => {
                     onChange={(e) => setSelectedJobId(e.target.value)}
                     className="w-full px-3 py-2 text-xs font-semibold border border-slate-200 rounded-xl bg-white focus:outline-none focus:ring-2 focus:ring-[#1B5E3F]"
                   >
-                    {jobs.map((j) => (
+                    {activeJobs.map((j) => (
                       <option key={j.id} value={j.id}>
                         {j.job_title} — {j.employer_name}
                       </option>
@@ -1147,21 +1203,50 @@ export const WorkPage: React.FC = () => {
                 <span className="font-semibold text-slate-700">Enable Overtime Calculation (1.25x)</span>
               </label>
 
-              <div className="pt-2 flex justify-end gap-2">
-                <button
-                  type="button"
-                  onClick={() => setIsJobModalOpen(false)}
-                  className="px-4 py-2 rounded-xl border border-slate-200 text-slate-600 font-semibold"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  disabled={savingJob}
-                  className="px-4 py-2 rounded-xl bg-[#1B5E3F] text-white font-bold"
-                >
-                  {savingJob ? 'Saving...' : 'Save Job'}
-                </button>
+              <div className="pt-3 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2">
+                {editingJobId ? (
+                  <div className="flex items-center gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() => handleArchiveJob(editingJobId)}
+                      disabled={savingJob}
+                      className="px-2.5 py-2 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-700 font-semibold flex items-center gap-1 transition-colors"
+                      title="Mark as Resigned / Archive (keeps past records)"
+                    >
+                      <Archive className="w-3.5 h-3.5" />
+                      <span>Resign / Archive</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleDeleteJob(editingJobId)}
+                      disabled={savingJob}
+                      className="px-2.5 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-600 font-semibold flex items-center gap-1 transition-colors"
+                      title="Permanently Delete Job"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                      <span>Delete</span>
+                    </button>
+                  </div>
+                ) : (
+                  <div />
+                )}
+
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setIsJobModalOpen(false)}
+                    className="px-4 py-2 rounded-xl border border-slate-200 text-slate-600 font-semibold"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={savingJob}
+                    className="px-4 py-2 rounded-xl bg-[#1B5E3F] text-white font-bold"
+                  >
+                    {savingJob ? 'Saving...' : 'Save Job'}
+                  </button>
+                </div>
               </div>
             </form>
           </div>
