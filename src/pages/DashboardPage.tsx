@@ -29,9 +29,10 @@ import { useLanguage } from '@/context/LanguageContext'
 import { supabase } from '@/lib/supabase'
 import { TrialCountdownBanner } from '@/components/ui/TrialCountdownBanner'
 import { QuickRecordModal } from '@/components/ui/QuickRecordModal'
+import { CurrencyExchangeWidget } from '@/components/ui/CurrencyExchangeWidget'
 import type { Wallet, Transaction, SavingsGoal, AttendanceRecord, Budget, TransactionType } from '@/types'
 
-const CHART_COLORS = ['#059669', '#0284c7', '#7c3aed', '#e11d48', '#d97706', '#10b981', '#64748b']
+const CHART_COLORS = ['#1B5E3F', '#D4AF7C', '#0284c7', '#7c3aed', '#e11d48', '#10b981', '#64748b']
 
 export const DashboardPage: React.FC = () => {
   const { user, profile, isConfigured, accountStatus, refreshProfile } = useAuth()
@@ -556,6 +557,9 @@ export const DashboardPage: React.FC = () => {
         </div>
       </div>
 
+      {/* SECTION 3.5: LIVE OFW CURRENCY EXCHANGE WIDGET */}
+      <CurrencyExchangeWidget />
+
       {/* SECTION 4: CHARTS & VISUAL FORECASTS */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         {/* Chart 1: Cash Flow Comparison */}
@@ -587,9 +591,9 @@ export const DashboardPage: React.FC = () => {
                       'Halaga',
                     ]}
                   />
-                  <Bar dataKey="amount" radius={[8, 8, 0, 0]}>
-                    <Cell fill="#059669" />
-                    <Cell fill="#ef4444" />
+                  <Bar dataKey="amount" radius={[10, 10, 0, 0]}>
+                    <Cell fill="#1B5E3F" />
+                    <Cell fill="#D4AF7C" />
                   </Bar>
                 </BarChart>
               </ResponsiveContainer>
