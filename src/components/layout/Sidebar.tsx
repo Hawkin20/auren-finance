@@ -13,25 +13,28 @@ import {
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { useAuth } from '@/context/AuthContext'
+import { useLanguage } from '@/context/LanguageContext'
 import { AurenLogo } from '@/components/brand/AurenLogo'
 
 interface SidebarProps {
   className?: string
 }
 
-const navItems = [
-  { label: 'Dashboard', icon: LayoutDashboard, path: '/' },
-  { label: 'My Wallets', icon: Wallet, path: '/wallets' },
-  { label: 'Money Flow', icon: ArrowLeftRight, path: '/transactions' },
-  { label: 'Spending Limits', icon: PieChart, path: '/budgets' },
-  { label: 'Work Calendar', icon: Clock, path: '/work' },
-  { label: 'Bills & Calendar', icon: Calendar, path: '/calendar' },
-  { label: 'Settings', icon: Settings, path: '/settings' },
-]
-
 export const Sidebar: React.FC<SidebarProps> = ({ className }) => {
   const location = useLocation()
   const { user, profile, isAdmin, openLogoutModal } = useAuth()
+  const { language } = useLanguage()
+  const isEn = language === 'en'
+
+  const navItems = [
+    { label: isEn ? 'Dashboard' : 'Tahanan', icon: LayoutDashboard, path: '/' },
+    { label: isEn ? 'My Wallets' : 'Mga Pitaka', icon: Wallet, path: '/wallets' },
+    { label: isEn ? 'Money Flow' : 'Daloy ng Pera', icon: ArrowLeftRight, path: '/transactions' },
+    { label: isEn ? 'Spending Limits' : 'Limitasyon sa Gastos', icon: PieChart, path: '/budgets' },
+    { label: isEn ? 'Work Calendar' : 'Kalendaryo ng Trabaho', icon: Clock, path: '/work' },
+    { label: isEn ? 'Bills & Calendar' : 'Mga Bayarin', icon: Calendar, path: '/calendar' },
+    { label: isEn ? 'Settings' : 'Mga Setting', icon: Settings, path: '/settings' },
+  ]
 
   const avatar =
     profile?.avatar_url ||

@@ -20,6 +20,7 @@ import {
   Wallet as WalletIcon,
   Trash2,
   Archive,
+  Download,
 } from 'lucide-react'
 import { useAuth } from '@/context/AuthContext'
 import { supabase } from '@/lib/supabase'
@@ -581,6 +582,34 @@ export const WorkPage: React.FC = () => {
     setIsJobModalOpen(true)
   }
 
+  const handleExportWorkCSV = () => {
+    if (monthRecords.length === 0) return
+    const headers = ['Date', 'Job', 'Status', 'Regular Hours', 'Overtime Hours', 'Total Hours', `Estimated Earnings (${jobCurrCode})`, 'Notes']
+    const rows = monthRecords.map((r) => {
+      const jobObj = jobs.find((j) => j.id === r.job_id)
+      const jobLabel = `"${(jobObj ? `${jobObj.job_title} - ${jobObj.employer_name}` : 'Job').replace(/"/g, '""')}"`
+      const safeNotes = `"${(r.notes || '').replace(/"/g, '""')}"`
+      return [
+        r.date,
+        jobLabel,
+        (r.status || 'present').toUpperCase(),
+        r.regular_hours ?? r.total_hours ?? 0,
+        r.overtime_hours ?? 0,
+        r.total_hours ?? 0,
+        r.estimated_earnings ?? 0,
+        safeNotes,
+      ].join(',')
+    })
+    const csvContent = '\uFEFF' + [headers.join(','), ...rows].join('\n')
+    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' })
+    const url = URL.createObjectURL(blob)
+    const a = document.createElement('a')
+    a.href = url
+    a.download = `AUREN_WorkLog_${currentMonth.getFullYear()}_${String(currentMonth.getMonth() + 1).padStart(2, '0')}.csv`
+    a.click()
+    URL.revokeObjectURL(url)
+  }
+
   return (
     <div className="space-y-6">
       {/* TOP HEADER */}
@@ -600,6 +629,16 @@ export const WorkPage: React.FC = () => {
         </div>
 
         <div className="flex items-center gap-2 flex-wrap">
+          {monthRecords.length > 0 && (
+            <button
+              onClick={handleExportWorkCSV}
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold transition-colors"
+              title="Download monthly work log as CSV"
+            >
+              <Download className="w-3.5 h-3.5 text-[#1B5E3F]" />
+              <span>Export CSV</span>
+            </button>
+          )}
           {activeJob && (
             <button
               onClick={() => openEditJobModal(activeJob)}

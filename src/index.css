@@ -176,3 +176,42 @@ body {
 .shadow-primary-accent {
   box-shadow: 0 4px 14px 0 var(--primary-glow);
 }
+
+/* Global Dark Mode Surface & Text Polish */
+:root[data-theme="dark"] .bg-white,
+body[data-theme="dark"] .bg-white {
+  background-color: var(--bg-card);
+}
+
+:root[data-theme="dark"] .bg-slate-50,
+:root[data-theme="dark"] .bg-slate-50\/80,
+:root[data-theme="dark"] .bg-slate-100,
+body[data-theme="dark"] .bg-slate-50,
+body[data-theme="dark"] .bg-slate-100 {
+  background-color: var(--bg-card-subtle);
+}
+
+:root[data-theme="dark"] .border-slate-100,
+:root[data-theme="dark"] .border-slate-200,
+:root[data-theme="dark"] .border-slate-200\/80,
+:root[data-theme="dark"] .divide-slate-100 > :not(:last-child) {
+  border-color: var(--border-subtle);
+}
+
+:root[data-theme="dark"] .text-slate-900,
+:root[data-theme="dark"] .text-slate-800 {
+  color: var(--text-heading);
+}
+
+:root[data-theme="dark"] .text-slate-700,
+:root[data-theme="dark"] .text-slate-600 {
+  color: var(--text-body);
+}
+
+:root[data-theme="dark"] input,
+:root[data-theme="dark"] select,
+:root[data-theme="dark"] textarea {
+  background-color: var(--bg-card-subtle);
+  color: var(--text-heading);
+  border-color: var(--border-subtle);
+}
