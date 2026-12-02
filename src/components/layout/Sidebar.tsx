@@ -10,6 +10,7 @@ import {
   Settings,
   ShieldCheck,
   LogOut,
+  PiggyBank,
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { useAuth } from '@/context/AuthContext'
@@ -32,6 +33,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ className }) => {
     { label: isEn ? 'Money Flow' : 'Daloy ng Pera', icon: ArrowLeftRight, path: '/transactions' },
     { label: isEn ? 'Spending Limits' : 'Limitasyon sa Gastos', icon: PieChart, path: '/budgets' },
     { label: isEn ? 'Work Calendar' : 'Kalendaryo ng Trabaho', icon: Clock, path: '/work' },
+    { label: isEn ? 'Savings & Goals' : 'Ipon at Layunin', icon: PiggyBank, path: '/savings' },
     { label: isEn ? 'Bills & Calendar' : 'Mga Bayarin', icon: Calendar, path: '/calendar' },
     { label: isEn ? 'Settings' : 'Mga Setting', icon: Settings, path: '/settings' },
   ]

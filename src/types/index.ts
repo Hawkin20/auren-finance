@@ -87,16 +87,50 @@ export interface Budget {
   created_at?: string
 }
 
+export type SavingsGoalStatus = 'active' | 'paused' | 'completed' | 'aborted'
+export type SavingsMode = 'tracked' | 'wallet_linked'
+
 export interface SavingsGoal {
   id: string
   user_id: string
   name: string
+  description?: string | null
   target_amount: number
   current_amount: number
   currency: CurrencyCode
+  start_date?: string
   target_date?: string | null
+  status?: SavingsGoalStatus
+  savings_mode?: SavingsMode
+  linked_wallet_id?: string | null
   is_completed?: boolean
+  completed_at?: string | null
+  cancelled_at?: string | null
+  cancellation_reason?: string | null
+  cancellation_notes?: string | null
   created_at?: string
+  updated_at?: string
+}
+
+export interface SavingsContribution {
+  id: string
+  user_id: string
+  goal_id: string
+  amount: number
+  currency: CurrencyCode
+  contribution_date: string
+  contribution_type: 'manual' | 'scheduled' | 'adjustment'
+  status: 'scheduled' | 'completed' | 'cancelled' | 'reversed'
+  note?: string | null
+  wallet_transaction_id?: string | null
+  created_at?: string
+}
+
+export interface SavingsGoalMilestone {
+  id: string
+  goal_id: string
+  milestone_percentage: number
+  reached_at?: string | null
 }
 
 export interface Bill {
