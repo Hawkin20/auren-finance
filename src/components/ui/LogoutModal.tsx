@@ -46,10 +46,14 @@ export const LogoutModal: React.FC = () => {
       />
 
       {/* Modal Dialog Card */}
-      <div className="relative bg-white rounded-3xl border border-slate-200 shadow-2xl max-w-md w-full p-6 sm:p-7 z-10 space-y-5 animate-in zoom-in-95 duration-200">
+      <div className="relative bg-white rounded-3xl border border-slate-200 shadow-2xl max-w-md w-full overflow-hidden z-10 animate-in zoom-in-95 duration-200">
+        {/* Top Accent Strip */}
+        <div className="h-1.5 w-full bg-gradient-to-r from-[#1B5E3F] via-[#D4AF7C] to-rose-500" />
+
+        <div className="p-6 sm:p-7 space-y-5">
         {/* Top bar with close button */}
         <div className="flex items-center justify-between">
-          <div className="w-12 h-12 rounded-2xl bg-rose-50 border border-rose-100 flex items-center justify-center text-rose-600 shadow-xs">
+          <div className="w-12 h-12 rounded-2xl bg-rose-50 border border-rose-200/80 flex items-center justify-center text-rose-600 shadow-xs">
             <LogOut className="w-6 h-6 stroke-[2.2]" />
           </div>
           <button
@@ -109,7 +113,7 @@ export const LogoutModal: React.FC = () => {
             type="button"
             onClick={closeLogoutModal}
             disabled={isSigningOut}
-            className="w-full py-2.5 px-4 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-bold transition-colors disabled:opacity-50"
+            className="w-full py-2.5 px-4 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 hover:-translate-y-0.5 active:scale-[0.98] text-slate-700 text-xs font-bold transition-all disabled:opacity-50"
           >
             {isEn ? 'Stay Logged In' : 'Huwag Muna'}
           </button>
@@ -118,7 +122,7 @@ export const LogoutModal: React.FC = () => {
             type="button"
             onClick={handleConfirm}
             disabled={isSigningOut}
-            className="w-full py-2.5 px-4 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold flex items-center justify-center gap-2 transition-colors shadow-sm shadow-rose-600/20 disabled:opacity-50"
+            className="w-full py-2.5 px-4 rounded-xl bg-rose-600 hover:bg-rose-700 hover:-translate-y-0.5 active:scale-[0.98] text-white text-xs font-bold flex items-center justify-center gap-2 transition-all shadow-md shadow-rose-600/20 disabled:opacity-50"
           >
             <LogOut className="w-3.5 h-3.5" />
             <span>
@@ -127,6 +131,7 @@ export const LogoutModal: React.FC = () => {
                 : (isEn ? 'Yes, Log Out' : 'Oo, Mag-log out')}
             </span>
           </button>
+        </div>
         </div>
       </div>
     </div>

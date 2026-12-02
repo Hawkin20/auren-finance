@@ -10,6 +10,7 @@ import {
   ArrowRight,
   AlertCircle,
   CheckCircle2,
+  X,
 } from 'lucide-react'
 import { AurenLogo } from '@/components/brand/AurenLogo'
 
@@ -23,6 +24,7 @@ export const AuthPage: React.FC = () => {
   const [loading, setLoading] = useState(false)
   const [errorMessage, setErrorMessage] = useState<string | null>(null)
   const [successMessage, setSuccessMessage] = useState<string | null>(null)
+  const [isFbUnavailableOpen, setIsFbUnavailableOpen] = useState(false)
 
   // Surface OAuth errors returned in URL query or hash by Supabase
   useEffect(() => {
@@ -128,9 +130,9 @@ export const AuthPage: React.FC = () => {
       {/* 75% Left-Side Branding & Botanical Geometric Visual */}
       <div className="md:w-7/12 lg:w-3/4 bg-radial from-emerald-900 via-emerald-950 to-slate-950 p-8 sm:p-12 lg:p-16 flex flex-col justify-between text-white relative overflow-hidden">
         {/* Subtle decorative background circles / organic botanical waves */}
-        <div className="absolute -top-32 -left-32 w-96 h-96 rounded-full bg-emerald-600/15 blur-3xl pointer-events-none" />
-        <div className="absolute bottom-0 right-0 w-80 h-80 rounded-full bg-emerald-500/10 blur-2xl pointer-events-none" />
-        <div className="absolute top-1/2 left-1/3 w-64 h-64 rounded-full bg-amber-500/5 blur-3xl pointer-events-none" />
+        <div className="absolute -top-32 -left-32 w-96 h-96 rounded-full bg-emerald-600/20 blur-3xl pointer-events-none animate-pulse" />
+        <div className="absolute bottom-0 right-0 w-80 h-80 rounded-full bg-emerald-500/15 blur-2xl pointer-events-none animate-pulse" />
+        <div className="absolute top-1/2 left-1/3 w-64 h-64 rounded-full bg-amber-400/10 blur-3xl pointer-events-none" />
 
         <div className="relative z-10">
           <Link to="/" className="inline-flex items-center gap-3 group">
@@ -192,9 +194,9 @@ export const AuthPage: React.FC = () => {
               type="button"
               onClick={() => handleOAuth('google')}
               disabled={loading}
-              className="w-full py-2.5 px-4 rounded-xl border border-slate-200 hover:bg-slate-50 text-slate-700 text-xs font-semibold flex items-center justify-center gap-3 transition-colors shadow-2xs disabled:opacity-50"
+              className="w-full py-2.5 px-4 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 hover:border-slate-300 hover:-translate-y-0.5 active:scale-[0.98] text-slate-700 text-xs font-bold flex items-center justify-center gap-3 transition-all duration-200 shadow-2xs hover:shadow-sm disabled:opacity-50 group"
             >
-              <svg className="w-4 h-4" viewBox="0 0 24 24">
+              <svg className="w-4 h-4 group-hover:scale-110 transition-transform" viewBox="0 0 24 24">
                 <path
                   fill="#4285F4"
                   d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"
@@ -217,14 +219,18 @@ export const AuthPage: React.FC = () => {
 
             <button
               type="button"
-              onClick={() => handleOAuth('facebook')}
+              onClick={() => setIsFbUnavailableOpen(true)}
               disabled={loading}
-              className="w-full py-2.5 px-4 rounded-xl border border-slate-200 hover:bg-slate-50 text-slate-700 text-xs font-semibold flex items-center justify-center gap-3 transition-colors shadow-2xs disabled:opacity-50"
+              className="w-full py-2.5 px-4 rounded-xl border border-slate-200 bg-slate-50/60 hover:bg-slate-100/80 hover:-translate-y-0.5 active:scale-[0.98] text-slate-600 text-xs font-semibold flex items-center justify-center gap-2.5 transition-all duration-200 shadow-2xs disabled:opacity-50 relative group"
             >
-              <svg className="w-4 h-4 fill-[#1877F2]" viewBox="0 0 24 24">
+              <svg className="w-4 h-4 fill-[#1877F2] opacity-80" viewBox="0 0 24 24">
                 <path d="M24 12.073c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.99 4.388 10.954 10.125 11.854v-8.385H7.078v-3.47h3.047V9.43c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-.532 3.47h-2.796v8.385C19.612 23.027 24 18.062 24 12.073z" />
               </svg>
               <span>Continue with Facebook</span>
+              <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-amber-100 text-amber-800 text-[9px] font-bold uppercase tracking-wider">
+                <Lock className="w-2.5 h-2.5" />
+                Locked
+              </span>
             </button>
           </div>
 
@@ -343,14 +349,14 @@ export const AuthPage: React.FC = () => {
             <button
               type="submit"
               disabled={loading}
-              className="w-full py-2.5 px-4 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white font-medium text-xs flex items-center justify-center gap-2 transition-colors shadow-sm shadow-emerald-700/25 disabled:opacity-50"
+              className="w-full py-2.5 px-4 rounded-xl bg-[#1B5E3F] hover:bg-[#12422C] hover:-translate-y-0.5 active:scale-[0.98] text-white font-bold text-xs flex items-center justify-center gap-2 transition-all duration-200 shadow-md shadow-[#1B5E3F]/25 disabled:opacity-50 group"
             >
               {loading ? (
                 <span>Loading...</span>
               ) : (
                 <>
                   <span>{isSignUp ? 'Create Account' : 'Sign In with Email'}</span>
-                  <ArrowRight className="w-3.5 h-3.5" />
+                  <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-0.5 transition-transform" />
                 </>
               )}
             </button>
@@ -405,6 +411,64 @@ export const AuthPage: React.FC = () => {
           </div>
         </div>
       </div>
+
+      {/* FACEBOOK LOGIN UNAVAILABLE / LOCKED MODAL */}
+      {isFbUnavailableOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+          <div
+            className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm"
+            onClick={() => setIsFbUnavailableOpen(false)}
+          />
+          <div className="relative bg-white rounded-3xl border border-slate-200 shadow-2xl max-w-sm w-full p-6 z-10 space-y-5 text-center">
+            <div className="flex items-center justify-between">
+              <div className="w-11 h-11 rounded-2xl bg-amber-50 border border-amber-200 flex items-center justify-center text-amber-600">
+                <Lock className="w-5 h-5" />
+              </div>
+              <button
+                type="button"
+                onClick={() => setIsFbUnavailableOpen(false)}
+                className="p-1.5 rounded-xl text-slate-400 hover:text-slate-600 hover:bg-slate-100 transition-colors"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="space-y-1.5 text-left">
+              <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-amber-50 text-amber-800 border border-amber-200 text-[10px] font-bold uppercase tracking-wider">
+                <span>Temporarily Unavailable</span>
+              </div>
+              <h3 className="text-lg font-extrabold text-slate-900">
+                Facebook Login is Locked
+              </h3>
+              <p className="text-xs text-slate-500 leading-relaxed">
+                Sign in with Facebook is currently under maintenance while Meta app verification is being finalized. Please use <strong>Continue with Google</strong> or <strong>Email &amp; Password</strong> to access your account right away.
+              </p>
+            </div>
+
+            <div className="space-y-2 pt-1">
+              <button
+                type="button"
+                onClick={() => {
+                  setIsFbUnavailableOpen(false)
+                  handleOAuth('google')
+                }}
+                className="w-full py-2.5 px-4 rounded-xl bg-[#1B5E3F] hover:bg-[#12422C] hover:-translate-y-0.5 active:scale-[0.98] text-white text-xs font-bold flex items-center justify-center gap-2 transition-all shadow-sm"
+              >
+                <span>Continue with Google Instead</span>
+                <ArrowRight className="w-3.5 h-3.5" />
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setIsFbUnavailableOpen(false)}
+                className="w-full py-2 px-4 rounded-xl border border-slate-200 hover:bg-slate-50 text-slate-600 text-xs font-semibold transition-colors"
+              >
+                Use Email &amp; Password
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   )
 }
