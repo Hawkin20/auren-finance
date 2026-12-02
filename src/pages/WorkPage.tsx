@@ -1,72 +1,169 @@
-import React, { useState, useEffect } from 'react'
+import React, { useState, useEffect, useMemo } from 'react'
 import {
   Briefcase,
-  Play,
-  Square,
-  Coffee,
   Plus,
-  Calendar,
+  Calendar as CalendarIcon,
+  Clock,
+  ChevronLeft,
+  ChevronRight,
+  Check,
+  X,
+  BedDouble,
+  Plane,
+  Gift,
   AlertCircle,
-  Trash2,
   CheckCircle2,
+  Settings2,
+  DollarSign,
+  TrendingUp,
+  Star,
+  Wallet as WalletIcon,
 } from 'lucide-react'
 import { useAuth } from '@/context/AuthContext'
 import { supabase } from '@/lib/supabase'
-import type { Job, AttendanceRecord } from '@/types'
+import type { Job, AttendanceRecord, AttendanceStatus, PayrollFrequency, Wallet } from '@/types'
+
+const STATUS_OPTIONS: {
+  id: AttendanceStatus
+  label: string
+  shortLabel: string
+  icon: React.FC<{ className?: string }>
+  dotColor: string
+}[] = [
+  { id: 'present', label: 'Present (Worked)', shortLabel: 'Worked', icon: Check, dotColor: 'bg-emerald-600' },
+  { id: 'absent', label: 'Absent', shortLabel: 'Absent', icon: X, dotColor: 'bg-rose-500' },
+  { id: 'rest_day', label: 'Rest Day', shortLabel: 'Rest Day', icon: BedDouble, dotColor: 'bg-slate-400' },
+  { id: 'leave', label: 'Leave', shortLabel: 'Leave', icon: Plane, dotColor: 'bg-amber-500' },
+  { id: 'holiday', label: 'Holiday', shortLabel: 'Holiday', icon: Gift, dotColor: 'bg-purple-500' },
+]
+
+function toDateStr(d: Date): string {
+  const y = d.getFullYear()
+  const m = String(d.getMonth() + 1).padStart(2, '0')
+  const day = String(d.getDate()).padStart(2, '0')
+  return `${y}-${m}-${day}`
+}
+
+function getNextPayday(frequency: PayrollFrequency = 'semi_monthly', payoutDays = '10,25'): {
+  nextDate: Date
+  periodStart: Date
+  periodEnd: Date
+} {
+  const now = new Date()
+  const y = now.getFullYear()
+  const m = now.getMonth()
+  const todayDate = now.getDate()
+
+  if (frequency === 'monthly') {
+    const day = parseInt(payoutDays.split(',')[0] || '30', 10)
+    const lastDay = new Date(y, m + 1, 0).getDate()
+    const targetDay = Math.min(day, lastDay)
+    const nextDate = todayDate <= targetDay ? new Date(y, m, targetDay) : new Date(y, m + 1, Math.min(day, new Date(y, m + 2, 0).getDate()))
+    return {
+      nextDate,
+      periodStart: new Date(y, m, 1),
+      periodEnd: new Date(y, m + 1, 0),
+    }
+  }
+
+  // Default semi-monthly (e.g. 10 & 25 or 15 & 30)
+  const parts = payoutDays.split(',').map((p) => parseInt(p.trim(), 10)).filter((n) => !isNaN(n))
+  const d1 = parts[0] || 10
+  const d2 = parts[1] || 25
+
+  if (todayDate <= d1) {
+    return {
+      nextDate: new Date(y, m, d1),
+      periodStart: new Date(y, m, 1),
+      periodEnd: new Date(y, m, 15),
+    }
+  } else if (todayDate <= d2) {
+    return {
+      nextDate: new Date(y, m, d2),
+      periodStart: new Date(y, m, 1),
+      periodEnd: new Date(y, m + 1, 0),
+    }
+  } else {
+    return {
+      nextDate: new Date(y, m + 1, d1),
+      periodStart: new Date(y, m, 16),
+      periodEnd: new Date(y, m + 1, 0),
+    }
+  }
+}
 
 export const WorkPage: React.FC = () => {
   const { user, profile, isConfigured } = useAuth()
   const [jobs, setJobs] = useState<Job[]>([])
   const [records, setRecords] = useState<AttendanceRecord[]>([])
+  const [wallets, setWallets] = useState<Wallet[]>([])
+  const [loading, setLoading] = useState(true)
 
-  // Live Shift Timer State
-  const [activeShift, setActiveShift] = useState<{
-    clockInTime: Date
-    jobId?: string
-    onBreak: boolean
-    breakStartTime?: Date
-    totalBreakMinutes: number
-  } | null>(null)
-  const [elapsedSeconds, setElapsedSeconds] = useState(0)
+  // Calendar State
+  const today = useMemo(() => new Date(), [])
+  const todayStr = useMemo(() => toDateStr(today), [today])
+  const [currentMonth, setCurrentMonth] = useState(new Date(today.getFullYear(), today.getMonth(), 1))
+  const [selectedDateStr, setSelectedDateStr] = useState<string>(todayStr)
+  const [calendarView, setCalendarView] = useState<'month' | 'week' | 'list'>('month')
+  const [selectedJobId, setSelectedJobId] = useState<string>('')
 
-  // Modal States
+  // Daily Work Record Editor State
+  const [recordStatus, setRecordStatus] = useState<AttendanceStatus>('present')
+  const [hoursWorked, setHoursWorked] = useState('8.00')
+  const [overtimeHours, setOvertimeHours] = useState('0.00')
+  const [notes, setNotes] = useState('')
+  const [savingRecord, setSavingRecord] = useState(false)
+  const [feedbackMsg, setFeedbackMsg] = useState<string | null>(null)
+  const [errorMsg, setErrorMsg] = useState<string | null>(null)
+
+  // Add/Edit Job Modal State
   const [isJobModalOpen, setIsJobModalOpen] = useState(false)
+  const [editingJobId, setEditingJobId] = useState<string | null>(null)
   const [employerName, setEmployerName] = useState('')
   const [jobTitle, setJobTitle] = useState('')
   const [payType, setPayType] = useState<'hourly' | 'daily' | 'monthly'>('hourly')
   const [rate, setRate] = useState('')
-  const [selectedJobId, setSelectedJobId] = useState<string>('')
+  const [overtimeEnabled, setOvertimeEnabled] = useState(true)
+  const [payrollFreq, setPayrollFreq] = useState<PayrollFrequency>('semi_monthly')
+  const [payoutDays, setPayoutDays] = useState('10,25')
+  const [savingJob, setSavingJob] = useState(false)
 
-  const [submitting, setSubmitting] = useState(false)
-  const [errorMessage, setErrorMessage] = useState<string | null>(null)
+  // Confirm Salary Received Modal
+  const [isConfirmPayModalOpen, setIsConfirmPayModalOpen] = useState(false)
+  const [targetWalletId, setTargetWalletId] = useState('')
+  const [confirmingPay, setConfirmingPay] = useState(false)
 
   const fetchData = async () => {
-    if (!isConfigured || !user) return
+    if (!isConfigured || !user) {
+      setLoading(false)
+      return
+    }
     try {
-      // 1. Fetch Jobs
-      const { data: jData } = await supabase
-        .from('jobs')
-        .select('*')
-        .eq('user_id', user.id)
-        .order('created_at', { ascending: false })
+      const [jobsRes, attRes, walRes] = await Promise.all([
+        supabase.from('jobs').select('*').eq('user_id', user.id).order('created_at', { ascending: false }),
+        supabase.from('attendance_records').select('*').eq('user_id', user.id).order('date', { ascending: false }),
+        supabase.from('wallets').select('*').eq('user_id', user.id),
+      ])
 
-      if (jData) {
-        setJobs(jData as Job[])
-        if (jData.length > 0 && !selectedJobId) {
-          setSelectedJobId(jData[0].id)
+      if (jobsRes.data) {
+        const fetchedJobs = jobsRes.data as Job[]
+        setJobs(fetchedJobs)
+        if (fetchedJobs.length > 0 && !selectedJobId) {
+          setSelectedJobId(fetchedJobs[0].id)
         }
       }
-
-      // 2. Fetch Attendance Records
-      const { data: aData } = await supabase
-        .from('attendance_records')
-        .select('*')
-        .eq('user_id', user.id)
-        .order('date', { ascending: false })
-
-      if (aData) setRecords(aData as AttendanceRecord[])
+      if (attRes.data) setRecords(attRes.data as AttendanceRecord[])
+      if (walRes.data) {
+        const wList = walRes.data as Wallet[]
+        setWallets(wList)
+        if (wList.length > 0 && !targetWalletId) {
+          setTargetWalletId(wList[0].id)
+        }
+      }
     } catch (err) {
       console.warn('Error fetching work data:', err)
+    } finally {
+      setLoading(false)
     }
   }
 
@@ -74,588 +171,1056 @@ export const WorkPage: React.FC = () => {
     fetchData()
   }, [user, isConfigured])
 
-  // Timer interval for active shift
+  const activeJob = useMemo(
+    () => jobs.find((j) => j.id === selectedJobId) || jobs[0] || null,
+    [jobs, selectedJobId]
+  )
+
+  // Sync Daily Editor when selectedDateStr or selectedJobId or records change
   useEffect(() => {
-    let interval: ReturnType<typeof setInterval>
-    if (activeShift && !activeShift.onBreak) {
-      interval = setInterval(() => {
-        const now = new Date()
-        const diffMs = now.getTime() - activeShift.clockInTime.getTime()
-        const breakMs = activeShift.totalBreakMinutes * 60 * 1000
-        setElapsedSeconds(Math.max(0, Math.floor((diffMs - breakMs) / 1000)))
-      }, 1000)
-    }
-    return () => clearInterval(interval)
-  }, [activeShift])
-
-  // Format seconds to HH:MM:SS
-  const formatTime = (totalSeconds: number) => {
-    const hrs = Math.floor(totalSeconds / 3600)
-    const mins = Math.floor((totalSeconds % 3600) / 60)
-    const secs = totalSeconds % 60
-    return `${hrs.toString().padStart(2, '0')}:${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`
-  }
-
-  // Clock In Action
-  const handleClockIn = () => {
-    if (!selectedJobId && jobs.length > 0) {
-      setSelectedJobId(jobs[0].id)
-    }
-    setActiveShift({
-      clockInTime: new Date(),
-      jobId: selectedJobId || (jobs[0]?.id ?? undefined),
-      onBreak: false,
-      totalBreakMinutes: 0,
-    })
-    setElapsedSeconds(0)
-  }
-
-  // Toggle Break Action
-  const handleToggleBreak = () => {
-    if (!activeShift) return
-    if (!activeShift.onBreak) {
-      // Start break
-      setActiveShift({
-        ...activeShift,
-        onBreak: true,
-        breakStartTime: new Date(),
-      })
+    const existing = records.find(
+      (r) => r.date === selectedDateStr && (!selectedJobId || r.job_id === selectedJobId)
+    )
+    if (existing) {
+      setRecordStatus((existing.status as AttendanceStatus) || 'present')
+      setHoursWorked(String(existing.regular_hours ?? existing.total_hours ?? 8))
+      setOvertimeHours(String(existing.overtime_hours ?? 0))
+      setNotes(existing.notes || '')
     } else {
-      // End break
-      const breakEnded = new Date()
-      const breakStart = activeShift.breakStartTime || new Date()
-      const addedBreakMinutes = Math.round(
-        (breakEnded.getTime() - breakStart.getTime()) / 60000
-      )
-      setActiveShift({
-        ...activeShift,
-        onBreak: false,
-        breakStartTime: undefined,
-        totalBreakMinutes: activeShift.totalBreakMinutes + addedBreakMinutes,
-      })
+      const isFuture = selectedDateStr > todayStr
+      setRecordStatus(isFuture ? 'scheduled' : 'present')
+      setHoursWorked(String(activeJob?.expected_hours_per_day || 8))
+      setOvertimeHours('0')
+      setNotes('')
     }
-  }
+  }, [selectedDateStr, selectedJobId, records, todayStr, activeJob])
 
-  // Clock Out & Save Record
-  const handleClockOut = async () => {
-    if (!activeShift || !user || !isConfigured) return
+  // Live Earnings Calculation for the Daily Editor
+  const dailyEstimate = useMemo(() => {
+    if (!activeJob) return { regular: 0, overtime: 0, total: 0 }
+    if (recordStatus !== 'present' && recordStatus !== 'scheduled') {
+      return { regular: 0, overtime: 0, total: 0 }
+    }
+    const hrs = Math.max(0, parseFloat(hoursWorked) || 0)
+    const ot = Math.max(0, parseFloat(overtimeHours) || 0)
+    const jobRate = Number(activeJob.rate || 0)
+    const otMult = Number(activeJob.overtime_multiplier || 1.25)
 
-    const clockOutTime = new Date()
-    const diffMs = clockOutTime.getTime() - activeShift.clockInTime.getTime()
-    const totalBreakMs = activeShift.totalBreakMinutes * 60 * 1000
-    const workingHours = Math.max(0, (diffMs - totalBreakMs) / 3600000)
+    let regularPay = 0
+    let hourlyEquivalent = jobRate
 
-    // Calculate Expected Pay
-    const currentJob = jobs.find((j) => j.id === activeShift.jobId)
-    let earnings = 0
-    if (currentJob) {
-      if (currentJob.pay_type === 'hourly') {
-        earnings = workingHours * Number(currentJob.rate)
-      } else if (currentJob.pay_type === 'daily') {
-        earnings = Number(currentJob.rate)
-      } else if (currentJob.pay_type === 'monthly') {
-        earnings = (Number(currentJob.rate) / 22 / 8) * workingHours
-      }
+    if (activeJob.pay_type === 'hourly') {
+      regularPay = hrs * jobRate
+      hourlyEquivalent = jobRate
+    } else if (activeJob.pay_type === 'daily') {
+      regularPay = hrs > 0 ? jobRate : 0
+      hourlyEquivalent = jobRate / (activeJob.expected_hours_per_day || 8)
+    } else if (activeJob.pay_type === 'monthly') {
+      const dailyEq = jobRate / 22
+      regularPay = hrs > 0 ? dailyEq : 0
+      hourlyEquivalent = dailyEq / (activeJob.expected_hours_per_day || 8)
     }
 
-    setSubmitting(true)
-    try {
-      const { error } = await supabase.from('attendance_records').insert({
-        user_id: user.id,
-        job_id: activeShift.jobId || null,
-        date: activeShift.clockInTime.toISOString().split('T')[0],
-        clock_in: activeShift.clockInTime.toISOString(),
-        clock_out: clockOutTime.toISOString(),
-        break_minutes: activeShift.totalBreakMinutes,
-        total_hours: parseFloat(workingHours.toFixed(2)),
-        estimated_earnings: parseFloat(earnings.toFixed(2)),
-        notes: `Shift tracked via AUREN Timer.`,
-      })
-
-      if (error) throw error
-
-      setActiveShift(null)
-      setElapsedSeconds(0)
-      fetchData()
-    } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : 'Failed to record shift.'
-      setErrorMessage(msg)
-    } finally {
-      setSubmitting(false)
+    const overtimePay = activeJob.overtime_enabled !== false ? ot * hourlyEquivalent * otMult : 0
+    return {
+      regular: regularPay,
+      overtime: overtimePay,
+      total: regularPay + overtimePay,
     }
-  }
+  }, [activeJob, recordStatus, hoursWorked, overtimeHours])
 
-  // Create Job
-  const handleCreateJob = async (e: React.FormEvent) => {
+  // Month Filter Records
+  const monthRecords = useMemo(() => {
+    const prefix = `${currentMonth.getFullYear()}-${String(currentMonth.getMonth() + 1).padStart(2, '0')}`
+    return records.filter((r) => r.date.startsWith(prefix))
+  }, [records, currentMonth])
+
+  // KPIs
+  const workedDaysCount = useMemo(
+    () => monthRecords.filter((r) => (r.status || 'present') === 'present').length,
+    [monthRecords]
+  )
+  const totalHoursTracked = useMemo(
+    () => monthRecords.reduce((sum, r) => sum + Number(r.total_hours || 0), 0),
+    [monthRecords]
+  )
+  const totalRegularHours = useMemo(
+    () => monthRecords.reduce((sum, r) => sum + Number(r.regular_hours ?? r.total_hours ?? 0), 0),
+    [monthRecords]
+  )
+  const totalOvertimeHours = useMemo(
+    () => monthRecords.reduce((sum, r) => sum + Number(r.overtime_hours || 0), 0),
+    [monthRecords]
+  )
+  const totalEstimatedEarnings = useMemo(
+    () => monthRecords.reduce((sum, r) => sum + Number(r.estimated_earnings || 0), 0),
+    [monthRecords]
+  )
+
+  const paydayInfo = useMemo(
+    () => getNextPayday(activeJob?.payroll_frequency, activeJob?.payout_days),
+    [activeJob]
+  )
+  const daysUntilPayday = Math.max(
+    0,
+    Math.ceil((paydayInfo.nextDate.getTime() - today.getTime()) / (1000 * 60 * 60 * 24))
+  )
+
+  const currencySymbol = activeJob?.currency === 'USD' ? '$' : profile?.preferred_currency === 'USD' ? '$' : '₱'
+
+  // Save Daily Work Record
+  const handleSaveRecord = async (e: React.FormEvent) => {
     e.preventDefault()
-    setErrorMessage(null)
+    if (!user || !activeJob) return
+    setErrorMsg(null)
+    setFeedbackMsg(null)
 
-    const numRate = parseFloat(rate)
-    if (!numRate || numRate < 0) {
-      setErrorMessage('Please enter a valid pay rate.')
+    const isFuture = selectedDateStr > todayStr
+    if (isFuture && recordStatus === 'present') {
+      setErrorMsg('Future dates can only be saved as Planned / Scheduled, not actual Present.')
       return
     }
 
-    if (!user || !isConfigured) return
+    const hrs = Math.max(0, parseFloat(hoursWorked) || 0)
+    const ot = Math.max(0, parseFloat(overtimeHours) || 0)
+    const totalHrs = recordStatus === 'present' || recordStatus === 'scheduled' ? hrs + ot : 0
 
-    setSubmitting(true)
+    setSavingRecord(true)
     try {
-      const { data, error } = await supabase
-        .from('jobs')
-        .insert({
+      const existing = records.find(
+        (r) => r.date === selectedDateStr && r.job_id === activeJob.id
+      )
+
+      const payload = {
+        user_id: user.id,
+        job_id: activeJob.id,
+        date: selectedDateStr,
+        status: recordStatus,
+        regular_hours: recordStatus === 'present' || recordStatus === 'scheduled' ? hrs : 0,
+        overtime_hours: recordStatus === 'present' || recordStatus === 'scheduled' ? ot : 0,
+        total_hours: totalHrs,
+        estimated_earnings: recordStatus === 'present' ? dailyEstimate.total : 0,
+        compensation_snapshot: {
+          pay_type: activeJob.pay_type,
+          rate: activeJob.rate,
+          overtime_multiplier: activeJob.overtime_multiplier || 1.25,
+        },
+        notes: notes.trim() || null,
+        updated_at: new Date().toISOString(),
+      }
+
+      if (existing) {
+        const { error } = await supabase
+          .from('attendance_records')
+          .update(payload)
+          .eq('id', existing.id)
+        if (error) throw error
+
+        // Log audit trail if table exists
+        await supabase.from('attendance_adjustment_history').insert({
           user_id: user.id,
-          employer_name: employerName.trim(),
-          job_title: jobTitle.trim(),
-          pay_type: payType,
-          rate: numRate,
-          currency: profile?.preferred_currency || 'PHP',
+          attendance_id: existing.id,
+          previous_data: existing,
+          new_data: payload,
+          reason: 'User updated daily work record',
         })
-        .select()
-        .single()
+      } else {
+        const { error } = await supabase.from('attendance_records').insert(payload)
+        if (error) throw error
+      }
 
-      if (error) throw error
+      setFeedbackMsg('Work record saved!')
+      setTimeout(() => setFeedbackMsg(null), 3000)
+      await fetchData()
+    } catch (err: unknown) {
+      setErrorMsg(err instanceof Error ? err.message : 'Failed to save work record.')
+    } finally {
+      setSavingRecord(false)
+    }
+  }
 
+  // Save or Update Job
+  const handleSaveJob = async (e: React.FormEvent) => {
+    e.preventDefault()
+    if (!user) return
+    setSavingJob(true)
+    setErrorMsg(null)
+
+    try {
+      const payload = {
+        user_id: user.id,
+        employer_name: employerName.trim(),
+        job_title: jobTitle.trim(),
+        pay_type: payType,
+        rate: parseFloat(rate) || 0,
+        currency: profile?.preferred_currency || 'PHP',
+        overtime_enabled: overtimeEnabled,
+        payroll_frequency: payrollFreq,
+        payout_days: payoutDays,
+        is_active: true,
+      }
+
+      if (editingJobId) {
+        const { error } = await supabase.from('jobs').update(payload).eq('id', editingJobId)
+        if (error) throw error
+      } else {
+        const { data, error } = await supabase.from('jobs').insert(payload).select().single()
+        if (error) throw error
+        if (data) setSelectedJobId(data.id)
+      }
+
+      setIsJobModalOpen(false)
+      setEditingJobId(null)
       setEmployerName('')
       setJobTitle('')
       setRate('')
-      setIsJobModalOpen(false)
-      fetchData()
-
-      if (data) {
-        setSelectedJobId(data.id)
-      }
+      await fetchData()
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : 'Failed to save job.'
-      setErrorMessage(msg)
+      setErrorMsg(err instanceof Error ? err.message : 'Failed to save job.')
     } finally {
-      setSubmitting(false)
+      setSavingJob(false)
     }
   }
 
-  // Delete Job
-  const handleDeleteJob = async (id: string) => {
-    if (!confirm('Are you sure you want to remove this job?')) return
+  // Confirm Salary Received -> Create Income Transaction
+  const handleConfirmSalaryReceived = async (e: React.FormEvent) => {
+    e.preventDefault()
+    if (!user || !activeJob || !targetWalletId || totalEstimatedEarnings <= 0) return
+    setConfirmingPay(true)
     try {
-      await supabase.from('jobs').delete().eq('id', id)
-      fetchData()
-    } catch (err) {
-      console.warn('Delete job error:', err)
+      const { error: txErr } = await supabase.from('transactions').insert({
+        user_id: user.id,
+        wallet_id: targetWalletId,
+        type: 'income',
+        amount: totalEstimatedEarnings,
+        category: 'Salary / Wages',
+        description: `Payroll: ${activeJob.job_title} (${activeJob.employer_name})`,
+        date: todayStr,
+      })
+      if (txErr) throw txErr
+
+      // Update wallet balance
+      const wallet = wallets.find((w) => w.id === targetWalletId)
+      if (wallet) {
+        await supabase
+          .from('wallets')
+          .update({ balance: Number(wallet.balance) + totalEstimatedEarnings })
+          .eq('id', wallet.id)
+      }
+
+      setIsConfirmPayModalOpen(false)
+      setFeedbackMsg('Salary confirmed & added to your wallet!')
+      setTimeout(() => setFeedbackMsg(null), 4000)
+    } catch (err: unknown) {
+      setErrorMsg(err instanceof Error ? err.message : 'Failed to record salary.')
+    } finally {
+      setConfirmingPay(false)
     }
   }
 
-  // Delete Attendance Record
-  const handleDeleteRecord = async (id: string) => {
-    if (!confirm('Delete this attendance entry?')) return
-    try {
-      await supabase.from('attendance_records').delete().eq('id', id)
-      fetchData()
-    } catch (err) {
-      console.warn('Delete record error:', err)
+  // Calendar Grid Days
+  const calendarDays = useMemo(() => {
+    const year = currentMonth.getFullYear()
+    const month = currentMonth.getMonth()
+    const firstDayOfMonth = new Date(year, month, 1)
+    const startDayOfWeek = firstDayOfMonth.getDay()
+    const daysInMonth = new Date(year, month + 1, 0).getDate()
+
+    const cells: { date: Date; dateStr: string; inMonth: boolean }[] = []
+
+    // Previous month trailing days
+    const prevMonthDays = new Date(year, month, 0).getDate()
+    for (let i = startDayOfWeek - 1; i >= 0; i--) {
+      const d = new Date(year, month - 1, prevMonthDays - i)
+      cells.push({ date: d, dateStr: toDateStr(d), inMonth: false })
     }
+
+    // Current month days
+    for (let dNum = 1; dNum <= daysInMonth; dNum++) {
+      const d = new Date(year, month, dNum)
+      cells.push({ date: d, dateStr: toDateStr(d), inMonth: true })
+    }
+
+    // Next month leading days to fill 35 or 42 cells
+    const totalCells = cells.length <= 35 ? 35 : 42
+    let nextDay = 1
+    while (cells.length < totalCells) {
+      const d = new Date(year, month + 1, nextDay++)
+      cells.push({ date: d, dateStr: toDateStr(d), inMonth: false })
+    }
+
+    return cells
+  }, [currentMonth])
+
+  const selectedDateFormatted = useMemo(() => {
+    const [y, m, d] = selectedDateStr.split('-').map(Number)
+    const dt = new Date(y, m - 1, d)
+    return new Intl.DateTimeFormat('en-US', {
+      month: 'short',
+      day: 'numeric',
+      year: 'numeric',
+      weekday: 'long',
+    }).format(dt)
+  }, [selectedDateStr])
+
+  const openAddJobModal = () => {
+    setEditingJobId(null)
+    setEmployerName('')
+    setJobTitle('')
+    setPayType('hourly')
+    setRate('')
+    setOvertimeEnabled(true)
+    setPayrollFreq('semi_monthly')
+    setPayoutDays('10,25')
+    setIsJobModalOpen(true)
   }
 
-  // Statistics
-  const totalRecordedHours = records.reduce((sum, r) => sum + Number(r.total_hours || 0), 0)
-  const totalEstimatedEarnings = records.reduce(
-    (sum, r) => sum + Number(r.estimated_earnings || 0),
-    0
-  )
-
-  const currencySymbol = profile?.preferred_currency === 'USD' ? '$' : '₱'
-
-  // Determine current status label
-  const statusLabel = !activeShift
-    ? 'Not Started'
-    : activeShift.onBreak
-    ? 'On Break'
-    : 'Working'
+  const openEditJobModal = (job: Job) => {
+    setEditingJobId(job.id)
+    setEmployerName(job.employer_name)
+    setJobTitle(job.job_title)
+    setPayType(job.pay_type)
+    setRate(String(job.rate))
+    setOvertimeEnabled(job.overtime_enabled !== false)
+    setPayrollFreq(job.payroll_frequency || 'semi_monthly')
+    setPayoutDays(job.payout_days || '10,25')
+    setIsJobModalOpen(true)
+  }
 
   return (
     <div className="space-y-6">
-      {/* Top Banner */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-theme-card p-6 rounded-2xl border border-theme shadow-xs">
-        <div>
-          <div className="flex items-center gap-2">
-            <span className="text-[11px] font-bold text-primary-accent tracking-wider uppercase">
-              Time & Earnings
+      {/* TOP HEADER */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div className="flex items-center gap-3">
+          <div className="w-11 h-11 rounded-2xl bg-[#1B5E3F]/10 border border-[#1B5E3F]/20 flex items-center justify-center text-[#1B5E3F]">
+            <Briefcase className="w-6 h-6" />
+          </div>
+          <div>
+            <h1 className="text-xl sm:text-2xl font-extrabold text-slate-900 tracking-tight">
+              Work Calendar
+            </h1>
+            <p className="text-xs text-slate-500">
+              Plan workdays, record attendance, and track your pay.
+            </p>
+          </div>
+        </div>
+
+        <div className="flex items-center gap-2 flex-wrap">
+          {activeJob && (
+            <button
+              onClick={() => openEditJobModal(activeJob)}
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold transition-colors"
+            >
+              <Settings2 className="w-3.5 h-3.5 text-slate-500" />
+              <span>Job &amp; Pay Setup</span>
+            </button>
+          )}
+          <button
+            onClick={openAddJobModal}
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#1B5E3F] hover:bg-[#12422C] text-white text-xs font-bold shadow-xs transition-colors"
+          >
+            <Plus className="w-3.5 h-3.5" />
+            <span>Add Job</span>
+          </button>
+        </div>
+      </div>
+
+      {/* FEEDBACK / ERROR BANNERS */}
+      {feedbackMsg && (
+        <div className="p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-semibold flex items-center gap-2">
+          <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+          <span>{feedbackMsg}</span>
+        </div>
+      )}
+      {errorMsg && (
+        <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-semibold flex items-center gap-2">
+          <AlertCircle className="w-4 h-4 text-rose-500 shrink-0" />
+          <span>{errorMsg}</span>
+        </div>
+      )}
+
+      {/* 4 KPI SUMMARY CARDS */}
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        <div className="p-4 rounded-2xl bg-theme-card border border-theme shadow-2xs flex items-center gap-3.5">
+          <div className="w-11 h-11 rounded-xl bg-emerald-50 text-[#1B5E3F] flex items-center justify-center shrink-0">
+            <CalendarIcon className="w-5 h-5" />
+          </div>
+          <div>
+            <span className="text-[11px] font-semibold text-slate-500 block">Worked Days</span>
+            <span className="text-lg sm:text-xl font-extrabold text-slate-900">
+              {workedDaysCount} {workedDaysCount === 1 ? 'day' : 'days'}
             </span>
           </div>
-          <h1 className="text-xl sm:text-2xl font-bold text-slate-900 mt-1">
-            My Work Hours
-          </h1>
-          <p className="text-xs text-slate-500 mt-0.5">
-            Clock in, track breaks, calculate working hours, and compute expected pay.
-          </p>
         </div>
 
-        <button
-          onClick={() => setIsJobModalOpen(true)}
-          className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-primary-accent text-white text-xs font-semibold shadow-primary-accent transition-colors"
-        >
-          <Plus className="w-3.5 h-3.5" />
-          <span>Add Employer / Job</span>
-        </button>
-      </div>
-
-      {/* KPI Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <div className="p-5 rounded-2xl bg-theme-card border border-theme shadow-xs space-y-1">
-          <span className="text-xs font-medium text-slate-500">Active Jobs / Employers</span>
-          <div className="text-2xl font-black text-slate-900">{jobs.length}</div>
-          <span className="text-[11px] text-slate-400 block">Different work sources</span>
-        </div>
-
-        <div className="p-5 rounded-2xl bg-theme-card border border-theme shadow-xs space-y-1">
-          <span className="text-xs font-medium text-slate-500">Total Tracked Hours</span>
-          <div className="text-2xl font-black text-blue-600">
-            {totalRecordedHours.toFixed(1)} hrs
+        <div className="p-4 rounded-2xl bg-theme-card border border-theme shadow-2xs flex items-center gap-3.5">
+          <div className="w-11 h-11 rounded-xl bg-emerald-50 text-[#1B5E3F] flex items-center justify-center shrink-0">
+            <Clock className="w-5 h-5" />
           </div>
-          <span className="text-[11px] text-slate-400 block">From {records.length} recorded shifts</span>
+          <div>
+            <span className="text-[11px] font-semibold text-slate-500 block">Hours Tracked</span>
+            <span className="text-lg sm:text-xl font-extrabold text-slate-900">
+              {totalHoursTracked.toFixed(1)} hrs
+            </span>
+          </div>
         </div>
 
-        <div className="p-5 rounded-2xl bg-theme-card border border-theme shadow-xs space-y-1">
-          <span className="text-xs font-medium text-slate-500">Expected Pay</span>
-          <div className="text-2xl font-black text-emerald-700">
-            {currencySymbol}
-            {totalEstimatedEarnings.toLocaleString('en-US', {
-              minimumFractionDigits: 2,
-            })}
+        <div className="p-4 rounded-2xl bg-theme-card border border-theme shadow-2xs flex items-center gap-3.5">
+          <div className="w-11 h-11 rounded-xl bg-emerald-50 text-[#1B5E3F] flex items-center justify-center shrink-0">
+            <DollarSign className="w-5 h-5" />
           </div>
-          <span className="text-[11px] text-slate-400 block">Computed salary forecast</span>
+          <div>
+            <span className="text-[11px] font-semibold text-slate-500 block">Estimated Earnings</span>
+            <span className="text-lg sm:text-xl font-extrabold text-slate-900">
+              {currencySymbol}
+              {totalEstimatedEarnings.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+            </span>
+          </div>
         </div>
-      </div>
 
-      {/* Shift Live Clock & Controls Card */}
-      <div className="p-6 sm:p-8 rounded-2xl bg-slate-900 text-white shadow-md relative overflow-hidden border border-slate-800">
-        <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-6">
-          <div className="space-y-3">
-            {/* Status Indicator */}
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 text-xs font-semibold border border-white/10">
-              <span
-                className={`w-2 h-2 rounded-full ${
-                  activeShift
-                    ? activeShift.onBreak
-                      ? 'bg-amber-400'
-                      : 'bg-emerald-400 animate-ping'
-                    : 'bg-slate-500'
-                }`}
-              />
-              <span className="tracking-wider uppercase font-bold text-[11px]">
-                Status: {statusLabel}
-              </span>
-            </div>
-
-            {/* Big Clock Display */}
-            <div className="text-4xl sm:text-6xl font-mono font-black tracking-tight text-white">
-              {formatTime(elapsedSeconds)}
-            </div>
-
-            <div className="text-xs text-slate-400 flex items-center gap-4">
-              <span>
-                Started:{' '}
-                {activeShift
-                  ? activeShift.clockInTime.toLocaleTimeString([], {
-                      hour: '2-digit',
-                      minute: '2-digit',
-                    })
-                  : '--:--'}
-              </span>
-              <span>Break Time: {activeShift ? `${activeShift.totalBreakMinutes} mins` : '0 mins'}</span>
-            </div>
+        <div className="p-4 rounded-2xl bg-theme-card border border-theme shadow-2xs flex items-center gap-3.5">
+          <div className="w-11 h-11 rounded-xl bg-amber-50 text-amber-700 flex items-center justify-center shrink-0">
+            <TrendingUp className="w-5 h-5" />
           </div>
-
-          <div className="flex flex-col sm:flex-row items-center gap-3">
-            {jobs.length > 0 && !activeShift && (
-              <select
-                value={selectedJobId}
-                onChange={(e) => setSelectedJobId(e.target.value)}
-                className="w-full sm:w-auto px-3.5 py-2.5 rounded-xl bg-white/10 text-white border border-white/20 text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-emerald-500"
-              >
-                {jobs.map((j) => (
-                  <option key={j.id} value={j.id} className="text-slate-900">
-                    {j.employer_name} - {j.job_title} ({currencySymbol}{Number(j.rate).toFixed(2)}/{j.pay_type})
-                  </option>
-                ))}
-              </select>
-            )}
-
-            {!activeShift ? (
-              <button
-                onClick={handleClockIn}
-                className="w-full sm:w-auto px-6 py-3.5 rounded-xl bg-primary-accent hover:opacity-90 text-white font-bold text-xs flex items-center justify-center gap-2 shadow-primary-accent transition-all"
-              >
-                <Play className="w-4 h-4 fill-white" />
-                <span>Clock In (Start Shift)</span>
-              </button>
-            ) : (
-              <div className="flex items-center gap-2.5 w-full sm:w-auto">
-                <button
-                  onClick={handleToggleBreak}
-                  className={`flex-1 sm:flex-initial px-4 py-3 rounded-xl text-xs font-bold flex items-center justify-center gap-2 transition-colors ${
-                    activeShift.onBreak
-                      ? 'bg-amber-500 text-slate-950 hover:bg-amber-400'
-                      : 'bg-white/10 hover:bg-white/20 text-white border border-white/20'
-                  }`}
-                >
-                  <Coffee className="w-4 h-4" />
-                  <span>{activeShift.onBreak ? 'Resume Working' : 'Take Break'}</span>
-                </button>
-
-                <button
-                  onClick={handleClockOut}
-                  disabled={submitting}
-                  className="flex-1 sm:flex-initial px-5 py-3 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-bold text-xs flex items-center justify-center gap-2 shadow-lg shadow-rose-600/30 transition-all disabled:opacity-50"
-                >
-                  <Square className="w-4 h-4 fill-white" />
-                  <span>{submitting ? 'Saving...' : 'Clock Out & Complete'}</span>
-                </button>
-              </div>
-            )}
+          <div>
+            <span className="text-[11px] font-semibold text-slate-500 block">Next Payday</span>
+            <span className="text-base sm:text-lg font-extrabold text-slate-900 block leading-tight">
+              {paydayInfo.nextDate.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}
+            </span>
+            <span className="text-[10px] text-slate-400">in {daysUntilPayday} days</span>
           </div>
         </div>
       </div>
 
-      {/* Main Grid: Jobs list & Attendance History */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        {/* Left Column: Jobs / Employers */}
-        <div className="lg:col-span-1 space-y-4">
-          <div className="flex items-center justify-between">
-            <h2 className="text-sm font-bold text-slate-800">Your Employers / Jobs</h2>
-            <button
-              onClick={() => setIsJobModalOpen(true)}
-              className="text-xs text-primary-accent font-semibold hover:underline"
-            >
-              Add Job
-            </button>
+      {/* EMPTY STATE IF NO JOBS */}
+      {!loading && jobs.length === 0 ? (
+        <div className="p-10 rounded-3xl bg-theme-card border border-theme text-center space-y-4">
+          <div className="w-14 h-14 rounded-2xl bg-emerald-50 text-[#1B5E3F] flex items-center justify-center mx-auto">
+            <Briefcase className="w-7 h-7" />
           </div>
-
-          <div className="space-y-3">
-            {jobs.length === 0 ? (
-              <div className="p-6 rounded-2xl bg-theme-card border border-dashed border-slate-200 text-center space-y-2">
-                <div className="w-10 h-10 rounded-xl bg-slate-50 flex items-center justify-center mx-auto text-slate-400">
-                  <Briefcase className="w-5 h-5" />
-                </div>
-                <div className="text-xs font-bold text-slate-800">No Jobs Configured</div>
-                <p className="text-[11px] text-slate-400 max-w-xs mx-auto">
-                  Add your employer or job to start tracking your hours and computing your expected pay.
-                </p>
-                <button
-                  onClick={() => setIsJobModalOpen(true)}
-                  className="inline-flex items-center gap-1 text-xs text-primary-accent font-bold hover:underline pt-1"
-                >
-                  <Plus className="w-3.5 h-3.5" />
-                  <span>Add First Job</span>
-                </button>
-              </div>
-            ) : (
-              jobs.map((job) => (
-                <div
-                  key={job.id}
-                  className="p-4 rounded-xl bg-theme-card border border-theme flex items-center justify-between hover:border-slate-300 transition-colors"
-                >
-                  <div className="flex items-center gap-3">
-                    <div className="w-9 h-9 rounded-lg bg-primary-accent-light text-primary-accent flex items-center justify-center">
-                      <Briefcase className="w-4 h-4" />
-                    </div>
-                    <div>
-                      <div className="text-xs font-bold text-slate-900">{job.employer_name}</div>
-                      <div className="text-[11px] text-slate-500">{job.job_title}</div>
-                    </div>
-                  </div>
-
-                  <div className="flex items-center gap-3">
-                    <div className="text-right">
-                      <div className="text-xs font-extrabold text-slate-900">
-                        {currencySymbol}
-                        {Number(job.rate).toFixed(2)}
-                      </div>
-                      <div className="text-[10px] text-slate-400 capitalize">per {job.pay_type}</div>
-                    </div>
-
-                    <button
-                      onClick={() => handleDeleteJob(job.id)}
-                      className="p-1 rounded text-slate-300 hover:text-rose-600 transition-colors"
-                      title="Remove job"
-                    >
-                      <Trash2 className="w-3.5 h-3.5" />
-                    </button>
-                  </div>
-                </div>
-              ))
-            )}
+          <div className="space-y-1 max-w-md mx-auto">
+            <h2 className="text-lg font-bold text-slate-900">Add your employer or job to start</h2>
+            <p className="text-xs text-slate-500">
+              Set up your job title, pay rate (Daily, Hourly, or Monthly), and payroll schedule to start tracking attendance on your Work Calendar.
+            </p>
           </div>
+          <button
+            onClick={openAddJobModal}
+            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#1B5E3F] hover:bg-[#12422C] text-white text-xs font-bold shadow-xs"
+          >
+            <Plus className="w-4 h-4" />
+            <span>Add Your First Job</span>
+          </button>
         </div>
-
-        {/* Right Column: Attendance History */}
-        <div className="lg:col-span-2 space-y-4">
-          <div className="flex items-center justify-between">
-            <h2 className="text-sm font-bold text-slate-800">Shift History & Timesheets</h2>
-            <span className="text-xs text-slate-400">{records.length} shifts recorded</span>
-          </div>
-
-          <div className="bg-theme-card rounded-2xl border border-theme divide-y divide-slate-100 overflow-hidden shadow-xs">
-            {records.length === 0 ? (
-              <div className="p-8 text-center space-y-2">
-                <CheckCircle2 className="w-8 h-8 text-slate-300 mx-auto" />
-                <div className="text-xs font-semibold text-slate-700">No Shift Records Yet</div>
-                <p className="text-[11px] text-slate-400 max-w-sm mx-auto">
-                  When you clock out of a work session, your working hours and salary estimate will appear here.
-                </p>
-              </div>
-            ) : (
-              records.map((rec) => {
-                const job = jobs.find((j) => j.id === rec.job_id)
-                return (
-                  <div
-                    key={rec.id}
-                    className="p-4 flex items-center justify-between hover:bg-slate-50/50 transition-colors"
+      ) : (
+        <>
+          {/* MAIN 2-COLUMN WORKSPACE: CALENDAR (LEFT) + DAILY RECORD EDITOR (RIGHT) */}
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+            {/* LEFT: INTERACTIVE WORK CALENDAR (7 COLS) */}
+            <div className="lg:col-span-7 bg-theme-card rounded-3xl border border-theme p-5 sm:p-6 shadow-2xs space-y-5">
+              {/* Calendar Controls */}
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div className="flex items-center gap-2">
+                  <button
+                    onClick={() => setCurrentMonth(new Date(currentMonth.getFullYear(), currentMonth.getMonth() - 1, 1))}
+                    className="p-1.5 rounded-lg border border-slate-200 hover:bg-slate-50 text-slate-600"
+                    aria-label="Previous month"
                   >
-                    <div className="flex items-center gap-3">
-                      <div className="w-9 h-9 rounded-xl bg-slate-100 text-slate-600 flex items-center justify-center">
-                        <Calendar className="w-4 h-4" />
-                      </div>
-                      <div>
-                        <div className="text-xs font-bold text-slate-900">
-                          {job ? `${job.employer_name} - ${job.job_title}` : 'General Work Shift'}
-                        </div>
-                        <div className="text-[11px] text-slate-400">
-                          {rec.date} • {rec.break_minutes}m break
-                        </div>
-                      </div>
+                    <ChevronLeft className="w-4 h-4" />
+                  </button>
+                  <button
+                    onClick={() => setCurrentMonth(new Date(currentMonth.getFullYear(), currentMonth.getMonth() + 1, 1))}
+                    className="p-1.5 rounded-lg border border-slate-200 hover:bg-slate-50 text-slate-600"
+                    aria-label="Next month"
+                  >
+                    <ChevronRight className="w-4 h-4" />
+                  </button>
+                  <h2 className="text-sm sm:text-base font-extrabold text-slate-900 ml-1">
+                    {currentMonth.toLocaleDateString('en-US', { month: 'long', year: 'numeric' })}
+                  </h2>
+                  <button
+                    onClick={() => {
+                      setCurrentMonth(new Date(today.getFullYear(), today.getMonth(), 1))
+                      setSelectedDateStr(todayStr)
+                    }}
+                    className="ml-2 px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-[11px] font-bold text-slate-700"
+                  >
+                    Today
+                  </button>
+                </div>
+
+                {/* View Switcher */}
+                <div className="flex items-center p-1 bg-slate-100 rounded-xl text-[11px] font-bold">
+                  {(['month', 'week', 'list'] as const).map((v) => (
+                    <button
+                      key={v}
+                      onClick={() => setCalendarView(v)}
+                      className={`px-3 py-1 rounded-lg capitalize transition-all ${
+                        calendarView === v ? 'bg-[#1B5E3F] text-white shadow-2xs' : 'text-slate-600 hover:text-slate-900'
+                      }`}
+                    >
+                      {v}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              {/* MONTH VIEW */}
+              {calendarView === 'month' && (
+                <div>
+                  <div className="grid grid-cols-7 text-center text-[11px] font-bold text-slate-400 pb-2">
+                    {['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map((d) => (
+                      <div key={d}>{d}</div>
+                    ))}
+                  </div>
+                  <div className="grid grid-cols-7 gap-1.5">
+                    {calendarDays.map((cell) => {
+                      const dayRecord = records.find(
+                        (r) => r.date === cell.dateStr && (!selectedJobId || r.job_id === selectedJobId)
+                      )
+                      const isSelected = cell.dateStr === selectedDateStr
+                      const isToday = cell.dateStr === todayStr
+                      const status = dayRecord?.status || (dayRecord ? 'present' : null)
+
+                      return (
+                        <button
+                          key={cell.dateStr}
+                          onClick={() => setSelectedDateStr(cell.dateStr)}
+                          className={`h-12 sm:h-14 rounded-xl flex flex-col items-center justify-center relative transition-all border ${
+                            isSelected
+                              ? 'bg-[#1B5E3F] text-white border-[#1B5E3F] shadow-sm'
+                              : isToday
+                              ? 'bg-emerald-50/70 text-[#1B5E3F] border-[#1B5E3F]/40 font-bold'
+                              : cell.inMonth
+                              ? 'bg-white hover:bg-slate-50 text-slate-800 border-slate-100'
+                              : 'bg-slate-50/40 text-slate-300 border-transparent'
+                          }`}
+                        >
+                          <span className="text-xs sm:text-sm font-bold">{cell.date.getDate()}</span>
+                          {status && (
+                            <span className="mt-1 flex items-center justify-center">
+                              {status === 'leave' ? (
+                                <Star className={`w-2.5 h-2.5 fill-amber-400 ${isSelected ? 'text-amber-300' : 'text-amber-500'}`} />
+                              ) : (
+                                <span
+                                  className={`w-1.5 h-1.5 rounded-full ${
+                                    status === 'present'
+                                      ? isSelected ? 'bg-emerald-300' : 'bg-emerald-600'
+                                      : status === 'scheduled'
+                                      ? 'bg-blue-500'
+                                      : status === 'absent'
+                                      ? 'bg-rose-500'
+                                      : status === 'holiday'
+                                      ? 'bg-purple-500'
+                                      : 'bg-slate-400'
+                                  }`}
+                                />
+                              )}
+                            </span>
+                          )}
+                        </button>
+                      )
+                    })}
+                  </div>
+                </div>
+              )}
+
+              {/* WEEK VIEW */}
+              {calendarView === 'week' && (
+                <div className="space-y-2">
+                  {calendarDays
+                    .filter((c) => {
+                      const sel = new Date(selectedDateStr)
+                      const diff = Math.abs(c.date.getTime() - sel.getTime()) / (1000 * 3600 * 24)
+                      return diff <= 3
+                    })
+                    .map((cell) => {
+                      const dayRecord = records.find((r) => r.date === cell.dateStr)
+                      return (
+                        <button
+                          key={cell.dateStr}
+                          onClick={() => setSelectedDateStr(cell.dateStr)}
+                          className={`w-full p-3 rounded-xl border flex items-center justify-between text-left transition-colors ${
+                            cell.dateStr === selectedDateStr
+                              ? 'border-[#1B5E3F] bg-emerald-50/50'
+                              : 'border-slate-100 hover:bg-slate-50'
+                          }`}
+                        >
+                          <div>
+                            <span className="text-xs font-bold text-slate-900 block">
+                              {cell.date.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' })}
+                            </span>
+                            <span className="text-[11px] text-slate-500">
+                              {dayRecord ? `${dayRecord.total_hours} hrs • ${dayRecord.status || 'present'}` : 'No record'}
+                            </span>
+                          </div>
+                          {dayRecord && (
+                            <span className="text-xs font-bold text-[#1B5E3F]">
+                              {currencySymbol}{Number(dayRecord.estimated_earnings || 0).toFixed(2)}
+                            </span>
+                          )}
+                        </button>
+                      )
+                    })}
+                </div>
+              )}
+
+              {/* LIST / AGENDA VIEW */}
+              {calendarView === 'list' && (
+                <div className="space-y-2 max-h-80 overflow-y-auto pr-1">
+                  {monthRecords.length === 0 ? (
+                    <div className="py-10 text-center text-xs text-slate-400">
+                      No work records logged for this month yet. Click any date to record.
                     </div>
-
-                    <div className="flex items-center gap-4">
-                      <div className="text-right">
-                        <div className="text-xs font-bold text-slate-800">
-                          {rec.total_hours} hrs
-                        </div>
-                        <div className="text-[11px] font-extrabold text-emerald-700">
-                          +{currencySymbol}
-                          {Number(rec.estimated_earnings).toLocaleString('en-US', {
-                            minimumFractionDigits: 2,
-                          })}
-                        </div>
-                      </div>
-
+                  ) : (
+                    monthRecords.map((r) => (
                       <button
-                        onClick={() => handleDeleteRecord(rec.id)}
-                        className="p-1 rounded text-slate-300 hover:text-rose-600 transition-colors"
-                        title="Delete entry"
+                        key={r.id}
+                        onClick={() => setSelectedDateStr(r.date)}
+                        className="w-full p-3 rounded-xl border border-slate-100 hover:bg-slate-50 flex items-center justify-between text-left"
                       >
-                        <Trash2 className="w-3.5 h-3.5" />
+                        <div>
+                          <span className="text-xs font-bold text-slate-900 block">{r.date}</span>
+                          <span className="text-[11px] text-slate-500 capitalize">
+                            {(r.status || 'present').replace('_', ' ')} • {r.total_hours} hrs
+                            {r.notes ? ` • ${r.notes}` : ''}
+                          </span>
+                        </div>
+                        <span className="text-xs font-bold text-[#1B5E3F]">
+                          {currencySymbol}{Number(r.estimated_earnings || 0).toFixed(2)}
+                        </span>
                       </button>
+                    ))
+                  )}
+                </div>
+              )}
+
+              {/* Legend */}
+              <div className="pt-3 border-t border-slate-100 flex flex-wrap items-center gap-4 text-[11px] text-slate-500">
+                <span className="inline-flex items-center gap-1.5"><span className="w-2 h-2 rounded-full bg-emerald-600" /> Worked</span>
+                <span className="inline-flex items-center gap-1.5"><span className="w-2 h-2 rounded-full bg-blue-500" /> Planned</span>
+                <span className="inline-flex items-center gap-1.5"><span className="w-2 h-2 rounded-full bg-slate-400" /> Rest Day</span>
+                <span className="inline-flex items-center gap-1.5"><Star className="w-2.5 h-2.5 fill-amber-400 text-amber-500" /> Leave</span>
+                <span className="inline-flex items-center gap-1.5"><span className="w-2 h-2 rounded-full bg-rose-500" /> Absent</span>
+              </div>
+            </div>
+
+            {/* RIGHT: DAILY WORK RECORD EDITOR (5 COLS) */}
+            <form
+              onSubmit={handleSaveRecord}
+              className="lg:col-span-5 bg-theme-card rounded-3xl border border-theme p-5 sm:p-6 shadow-2xs flex flex-col justify-between space-y-5"
+            >
+              <div className="space-y-4">
+                {/* Date Header */}
+                <div className="flex items-center justify-between pb-3 border-b border-slate-100">
+                  <div className="flex items-center gap-2">
+                    <CalendarIcon className="w-4 h-4 text-[#1B5E3F]" />
+                    <span className="text-sm font-extrabold text-slate-900">{selectedDateFormatted}</span>
+                  </div>
+                  <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-[#1B5E3F] border border-emerald-200">
+                    {selectedDateStr === todayStr ? 'Today' : selectedDateStr > todayStr ? 'Future' : 'Past'}
+                  </span>
+                </div>
+
+                {/* Attendance Status */}
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 mb-2">
+                    Attendance Status
+                  </label>
+                  <div className="grid grid-cols-5 gap-1.5">
+                    {STATUS_OPTIONS.map((opt) => {
+                      const Icon = opt.icon
+                      const isActive = recordStatus === opt.id
+                      return (
+                        <button
+                          key={opt.id}
+                          type="button"
+                          onClick={() => setRecordStatus(opt.id)}
+                          className={`p-2 rounded-xl border text-center flex flex-col items-center justify-center gap-1 transition-all ${
+                            isActive
+                              ? 'bg-[#1B5E3F] text-white border-[#1B5E3F] shadow-xs'
+                              : 'bg-slate-50/70 hover:bg-slate-100 text-slate-600 border-slate-200'
+                          }`}
+                        >
+                          <Icon className="w-3.5 h-3.5" />
+                          <span className="text-[10px] font-bold leading-tight">{opt.shortLabel}</span>
+                        </button>
+                      )
+                    })}
+                  </div>
+                </div>
+
+                {/* Job / Employer */}
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 mb-1">
+                    Job / Employer
+                  </label>
+                  <select
+                    value={selectedJobId}
+                    onChange={(e) => setSelectedJobId(e.target.value)}
+                    className="w-full px-3 py-2 text-xs font-semibold border border-slate-200 rounded-xl bg-white focus:outline-none focus:ring-2 focus:ring-[#1B5E3F]"
+                  >
+                    {jobs.map((j) => (
+                      <option key={j.id} value={j.id}>
+                        {j.job_title} — {j.employer_name}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                {/* Hours Worked & Overtime */}
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <label className="block text-xs font-bold text-slate-700 mb-1">
+                      Hours Worked
+                    </label>
+                    <div className="relative">
+                      <input
+                        type="number"
+                        step="0.25"
+                        min="0"
+                        max="24"
+                        value={hoursWorked}
+                        onChange={(e) => setHoursWorked(e.target.value)}
+                        disabled={recordStatus !== 'present' && recordStatus !== 'scheduled'}
+                        className="w-full px-3 py-2 pr-10 text-xs font-bold border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#1B5E3F] disabled:bg-slate-50"
+                      />
+                      <span className="absolute right-3 top-2 text-[11px] text-slate-400 font-semibold">hrs</span>
                     </div>
                   </div>
-                )
-              })
+
+                  <div>
+                    <label className="block text-xs font-bold text-slate-700 mb-1">
+                      Overtime (Optional)
+                    </label>
+                    <div className="relative">
+                      <input
+                        type="number"
+                        step="0.25"
+                        min="0"
+                        max="12"
+                        value={overtimeHours}
+                        onChange={(e) => setOvertimeHours(e.target.value)}
+                        disabled={recordStatus !== 'present' && recordStatus !== 'scheduled'}
+                        className="w-full px-3 py-2 pr-10 text-xs font-bold border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#1B5E3F] disabled:bg-slate-50"
+                      />
+                      <span className="absolute right-3 top-2 text-[11px] text-slate-400 font-semibold">hrs</span>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Notes */}
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 mb-1">
+                    Notes (Optional)
+                  </label>
+                  <input
+                    type="text"
+                    value={notes}
+                    onChange={(e) => setNotes(e.target.value)}
+                    placeholder="Add notes (e.g. special tasks, late shift...)"
+                    className="w-full px-3 py-2 text-xs border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#1B5E3F]"
+                  />
+                </div>
+              </div>
+
+              {/* Estimated Earnings Footer + Save */}
+              <div className="p-3.5 rounded-2xl bg-emerald-50/70 border border-emerald-200/80 flex items-center justify-between gap-3">
+                <div>
+                  <span className="text-[11px] font-semibold text-emerald-800 block">
+                    Estimated Earnings:{' '}
+                    <strong className="text-sm font-extrabold text-[#1B5E3F]">
+                      {currencySymbol}{dailyEstimate.total.toFixed(2)}
+                    </strong>
+                  </span>
+                  <span className="text-[10px] text-emerald-700/80">
+                    ({currencySymbol}{dailyEstimate.regular.toFixed(2)} + {currencySymbol}{dailyEstimate.overtime.toFixed(2)} OT)
+                  </span>
+                </div>
+
+                <button
+                  type="submit"
+                  disabled={savingRecord}
+                  className="px-4 py-2.5 rounded-xl bg-[#1B5E3F] hover:bg-[#12422C] text-white text-xs font-bold shadow-xs transition-colors disabled:opacity-50 shrink-0"
+                >
+                  {savingRecord ? 'Saving...' : 'Save Record'}
+                </button>
+              </div>
+            </form>
+          </div>
+
+          {/* BOTTOM 2-COLUMN SECTION: PAYROLL OVERVIEW (LEFT) + JOB & PAY SETUP (RIGHT) */}
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            {/* PAYROLL OVERVIEW */}
+            <div className="bg-theme-card rounded-3xl border border-theme p-5 sm:p-6 shadow-2xs space-y-4">
+              <div className="flex items-center justify-between">
+                <h3 className="text-sm font-extrabold text-slate-900">Payroll Overview</h3>
+                {totalEstimatedEarnings > 0 && wallets.length > 0 && (
+                  <button
+                    onClick={() => setIsConfirmPayModalOpen(true)}
+                    className="text-xs font-bold text-[#1B5E3F] hover:underline flex items-center gap-1"
+                  >
+                    <span>Confirm Salary Received →</span>
+                  </button>
+                )}
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-1">
+                <div>
+                  <span className="text-[10px] font-semibold text-slate-400 uppercase block">Pay Period</span>
+                  <span className="text-xs font-bold text-slate-800 mt-0.5 block">
+                    {paydayInfo.periodStart.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })} –{' '}
+                    {paydayInfo.periodEnd.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}
+                  </span>
+                </div>
+
+                <div>
+                  <span className="text-[10px] font-semibold text-slate-400 uppercase block">Payout Date</span>
+                  <span className="text-xs font-bold text-slate-800 mt-0.5 block">
+                    {paydayInfo.nextDate.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}
+                  </span>
+                </div>
+
+                <div>
+                  <span className="text-[10px] font-semibold text-slate-400 uppercase block">Estimated Gross Pay</span>
+                  <span className="text-lg font-extrabold text-[#1B5E3F] block">
+                    {currencySymbol}
+                    {totalEstimatedEarnings.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                  </span>
+                </div>
+              </div>
+
+              <div className="pt-3 border-t border-slate-100 flex items-center justify-between text-xs text-slate-600">
+                <span>Regular Hours: <strong>{totalRegularHours.toFixed(1)} hrs</strong></span>
+                <span>Overtime: <strong>{totalOvertimeHours.toFixed(1)} hrs</strong></span>
+              </div>
+            </div>
+
+            {/* JOB & PAY SETUP */}
+            {activeJob && (
+              <div className="bg-theme-card rounded-3xl border border-theme p-5 sm:p-6 shadow-2xs space-y-4">
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-2">
+                    <Briefcase className="w-4 h-4 text-[#1B5E3F]" />
+                    <h3 className="text-sm font-extrabold text-slate-900">Job &amp; Pay Setup</h3>
+                  </div>
+                  <button
+                    onClick={() => openEditJobModal(activeJob)}
+                    className="text-xs font-bold text-[#1B5E3F] hover:underline"
+                  >
+                    Manage Jobs →
+                  </button>
+                </div>
+
+                <div className="flex items-center justify-between">
+                  <div>
+                    <span className="text-[10px] font-semibold text-slate-400 block">Current Job</span>
+                    <span className="text-xs font-extrabold text-slate-900">
+                      {activeJob.job_title} — {activeJob.employer_name}
+                    </span>
+                  </div>
+                  <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-[#1B5E3F] border border-emerald-200">
+                    Active
+                  </span>
+                </div>
+
+                <div className="grid grid-cols-2 gap-3 pt-1 text-xs">
+                  <div>
+                    <span className="text-[10px] text-slate-400 block">Pay Type &amp; Rate</span>
+                    <span className="font-bold text-slate-800 capitalize">
+                      {activeJob.pay_type} • {currencySymbol}{Number(activeJob.rate).toFixed(2)}
+                    </span>
+                  </div>
+                  <div>
+                    <span className="text-[10px] text-slate-400 block">Payroll Schedule</span>
+                    <span className="font-bold text-slate-800 capitalize">
+                      {(activeJob.payroll_frequency || 'semi_monthly').replace('_', '-')} ({activeJob.payout_days || '10,25'})
+                    </span>
+                  </div>
+                </div>
+              </div>
             )}
           </div>
-        </div>
-      </div>
+        </>
+      )}
 
-      {/* Add Job Modal */}
+      {/* MODAL: ADD / EDIT JOB */}
       {isJobModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-xs">
-          <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl border border-slate-200 space-y-5">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-xs">
+          <div className="bg-white rounded-3xl border border-slate-200 shadow-2xl max-w-md w-full p-6 space-y-4">
             <div className="flex items-center justify-between">
-              <div>
-                <h3 className="text-base font-bold text-slate-900">Add Employer / Job</h3>
-                <p className="text-xs text-slate-500">Configure hourly, daily, or monthly pay rates.</p>
-              </div>
-              <button
-                onClick={() => setIsJobModalOpen(false)}
-                className="text-slate-400 hover:text-slate-600 text-sm font-bold"
-              >
-                ✕
+              <h3 className="text-base font-extrabold text-slate-900">
+                {editingJobId ? 'Edit Job & Pay Setup' : 'Add New Job / Employer'}
+              </h3>
+              <button onClick={() => setIsJobModalOpen(false)} className="text-slate-400 hover:text-slate-600">
+                <X className="w-5 h-5" />
               </button>
             </div>
 
-            {errorMessage && (
-              <div className="p-3 rounded-lg bg-rose-50 border border-rose-200 text-rose-700 text-xs flex items-start gap-2">
-                <AlertCircle className="w-4 h-4 text-rose-500 shrink-0 mt-0.5" />
-                <span>{errorMessage}</span>
-              </div>
-            )}
-
-            <form onSubmit={handleCreateJob} className="space-y-4">
+            <form onSubmit={handleSaveJob} className="space-y-3.5 text-xs">
               <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">
-                  Employer / Company Name
-                </label>
+                <label className="block font-bold text-slate-700 mb-1">Job Title</label>
                 <input
                   type="text"
                   required
-                  placeholder="e.g. Acme Inc, Tindahan, Client"
-                  value={employerName}
-                  onChange={(e) => setEmployerName(e.target.value)}
-                  className="w-full px-3 py-2 text-xs border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-600"
+                  value={jobTitle}
+                  onChange={(e) => setJobTitle(e.target.value)}
+                  placeholder="e.g. Kitchen Staff, Cashier, VA"
+                  className="w-full px-3 py-2 border border-slate-200 rounded-xl"
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">
-                  Job Title / Role
-                </label>
+                <label className="block font-bold text-slate-700 mb-1">Employer / Company Name</label>
                 <input
                   type="text"
                   required
-                  placeholder="e.g. Virtual Assistant, Cashier, Developer"
-                  value={jobTitle}
-                  onChange={(e) => setJobTitle(e.target.value)}
-                  className="w-full px-3 py-2 text-xs border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-600"
+                  value={employerName}
+                  onChange={(e) => setEmployerName(e.target.value)}
+                  placeholder="e.g. Coastal Resort"
+                  className="w-full px-3 py-2 border border-slate-200 rounded-xl"
                 />
               </div>
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">
-                    Pay Frequency
-                  </label>
+                  <label className="block font-bold text-slate-700 mb-1">Pay Type</label>
                   <select
                     value={payType}
-                    onChange={(e) => setPayType(e.target.value as any)}
-                    className="w-full px-3 py-2 text-xs border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-600 bg-white"
+                    onChange={(e) => setPayType(e.target.value as 'hourly' | 'daily' | 'monthly')}
+                    className="w-full px-3 py-2 border border-slate-200 rounded-xl bg-white"
                   >
-                    <option value="hourly">Hourly Rate</option>
-                    <option value="daily">Daily Rate</option>
-                    <option value="monthly">Monthly Salary</option>
+                    <option value="hourly">Hourly</option>
+                    <option value="daily">Daily</option>
+                    <option value="monthly">Monthly</option>
                   </select>
                 </div>
 
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">
-                    Rate ({currencySymbol})
-                  </label>
+                  <label className="block font-bold text-slate-700 mb-1">Rate ({currencySymbol})</label>
                   <input
                     type="number"
                     step="0.01"
                     required
-                    placeholder="0.00"
                     value={rate}
                     onChange={(e) => setRate(e.target.value)}
-                    className="w-full px-3 py-2 text-xs border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-600"
+                    placeholder="85.00"
+                    className="w-full px-3 py-2 border border-slate-200 rounded-xl"
                   />
                 </div>
               </div>
 
-              <div className="flex items-center justify-end gap-2 pt-2">
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block font-bold text-slate-700 mb-1">Payroll Frequency</label>
+                  <select
+                    value={payrollFreq}
+                    onChange={(e) => setPayrollFreq(e.target.value as PayrollFrequency)}
+                    className="w-full px-3 py-2 border border-slate-200 rounded-xl bg-white"
+                  >
+                    <option value="weekly">Weekly</option>
+                    <option value="biweekly">Biweekly</option>
+                    <option value="semi_monthly">Semi-Monthly</option>
+                    <option value="monthly">Monthly</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block font-bold text-slate-700 mb-1">Payout Days</label>
+                  <input
+                    type="text"
+                    value={payoutDays}
+                    onChange={(e) => setPayoutDays(e.target.value)}
+                    placeholder="10,25 or 15,30"
+                    className="w-full px-3 py-2 border border-slate-200 rounded-xl"
+                  />
+                </div>
+              </div>
+
+              <label className="flex items-center gap-2 pt-1 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={overtimeEnabled}
+                  onChange={(e) => setOvertimeEnabled(e.target.checked)}
+                  className="rounded text-[#1B5E3F]"
+                />
+                <span className="font-semibold text-slate-700">Enable Overtime Calculation (1.25x)</span>
+              </label>
+
+              <div className="pt-2 flex justify-end gap-2">
                 <button
                   type="button"
                   onClick={() => setIsJobModalOpen(false)}
-                  className="px-3 py-2 rounded-lg border border-slate-200 text-xs font-semibold text-slate-600 hover:bg-slate-50"
+                  className="px-4 py-2 rounded-xl border border-slate-200 text-slate-600 font-semibold"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
-                  disabled={submitting}
-                  className="px-4 py-2 rounded-lg bg-primary-accent text-white text-xs font-semibold shadow-xs disabled:opacity-50"
+                  disabled={savingJob}
+                  className="px-4 py-2 rounded-xl bg-[#1B5E3F] text-white font-bold"
                 >
-                  {submitting ? 'Saving...' : 'Save Job'}
+                  {savingJob ? 'Saving...' : 'Save Job'}
                 </button>
               </div>
             </form>
           </div>
+        </div>
+      )}
+
+      {/* MODAL: CONFIRM SALARY RECEIVED */}
+      {isConfirmPayModalOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-xs">
+          <form
+            onSubmit={handleConfirmSalaryReceived}
+            className="bg-white rounded-3xl border border-slate-200 shadow-2xl max-w-md w-full p-6 space-y-4 text-xs"
+          >
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <WalletIcon className="w-4 h-4 text-[#1B5E3F]" />
+                <h3 className="text-base font-extrabold text-slate-900">Confirm Salary Received</h3>
+              </div>
+              <button type="button" onClick={() => setIsConfirmPayModalOpen(false)} className="text-slate-400">
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <p className="text-slate-500">
+              Record <strong>{currencySymbol}{totalEstimatedEarnings.toFixed(2)}</strong> as an actual Income transaction in your wallet.
+            </p>
+
+            <div>
+              <label className="block font-bold text-slate-700 mb-1">Deposit to Wallet</label>
+              <select
+                value={targetWalletId}
+                onChange={(e) => setTargetWalletId(e.target.value)}
+                className="w-full px-3 py-2 border border-slate-200 rounded-xl bg-white"
+              >
+                {wallets.map((w) => (
+                  <option key={w.id} value={w.id}>
+                    {w.name} ({currencySymbol}{Number(w.balance).toLocaleString()})
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div className="pt-2 flex justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => setIsConfirmPayModalOpen(false)}
+                className="px-4 py-2 rounded-xl border border-slate-200 text-slate-600 font-semibold"
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                disabled={confirmingPay}
+                className="px-4 py-2 rounded-xl bg-[#1B5E3F] text-white font-bold"
+              >
+                {confirmingPay ? 'Recording...' : 'Confirm & Add to Wallet'}
+              </button>
+            </div>
+          </form>
         </div>
       )}
     </div>

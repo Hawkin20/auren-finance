@@ -24,7 +24,7 @@ const navItems = [
   { label: 'My Wallets', icon: Wallet, path: '/wallets' },
   { label: 'Money Flow', icon: ArrowLeftRight, path: '/transactions' },
   { label: 'Spending Limits', icon: PieChart, path: '/budgets' },
-  { label: 'My Work Hours', icon: Clock, path: '/work' },
+  { label: 'Work Calendar', icon: Clock, path: '/work' },
   { label: 'Bills & Calendar', icon: Calendar, path: '/calendar' },
   { label: 'Settings', icon: Settings, path: '/settings' },
 ]

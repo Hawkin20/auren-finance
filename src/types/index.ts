@@ -112,6 +112,22 @@ export interface Bill {
   created_at?: string
 }
 
+export type AttendanceStatus =
+  | 'scheduled'
+  | 'present'
+  | 'absent'
+  | 'rest_day'
+  | 'leave'
+  | 'holiday'
+  | 'pending'
+
+export type PayrollFrequency =
+  | 'weekly'
+  | 'biweekly'
+  | 'semi_monthly'
+  | 'monthly'
+  | 'custom'
+
 export interface Job {
   id: string
   user_id: string
@@ -120,6 +136,18 @@ export interface Job {
   pay_type: 'hourly' | 'daily' | 'monthly'
   rate: number
   currency: CurrencyCode
+  employment_type?: string
+  work_location?: string | null
+  start_date?: string | null
+  end_date?: string | null
+  is_active?: boolean
+  expected_hours_per_day?: number
+  overtime_enabled?: boolean
+  overtime_multiplier?: number
+  payroll_frequency?: PayrollFrequency
+  payout_days?: string
+  allowances?: number
+  deductions?: number
   created_at?: string
 }
 
@@ -128,11 +156,38 @@ export interface AttendanceRecord {
   user_id: string
   job_id?: string | null
   date: string
+  status?: AttendanceStatus
   clock_in?: string | null
   clock_out?: string | null
   break_minutes: number
+  regular_hours?: number
+  overtime_hours?: number
   total_hours: number
   estimated_earnings: number
+  compensation_snapshot?: {
+    pay_type: 'hourly' | 'daily' | 'monthly'
+    rate: number
+    overtime_multiplier?: number
+  } | null
   notes?: string | null
   created_at?: string
+  updated_at?: string
+}
+
+export interface PayrollRecord {
+  id: string
+  user_id: string
+  job_id: string
+  period_start: string
+  period_end: string
+  payout_date: string
+  worked_days: number
+  regular_hours: number
+  overtime_hours: number
+  gross_earnings: number
+  deductions: number
+  net_earnings: number
+  payment_status: 'estimated' | 'pending' | 'paid' | 'partially_paid' | 'adjusted'
+  transaction_id?: string | null
+  paid_at?: string | null
 }
