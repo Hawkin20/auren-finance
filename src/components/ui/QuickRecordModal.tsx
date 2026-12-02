@@ -7,25 +7,26 @@ import {
   Wallet as WalletIcon,
 } from 'lucide-react'
 import { useAuth } from '@/context/AuthContext'
+import { useLanguage } from '@/context/LanguageContext'
 import { supabase } from '@/lib/supabase'
 import type { Wallet, TransactionType } from '@/types'
 
 const FRIENDLY_CATEGORIES = {
   expense: [
-    { label: '🛒 Pamalengke / Pagkain', name: 'Food & Groceries' },
-    { label: '💡 Kuryente & Tubig', name: 'Utilities & Bills' },
-    { label: '🚗 Pamasahe & Gasolina', name: 'Transportation' },
-    { label: '💊 Gamot & Checkup', name: 'Health & Medical' },
-    { label: '🛍️ Personal / Shopping', name: 'Personal & Shopping' },
-    { label: '👨‍👩‍👧 Tulong sa Pamilya', name: 'Family Support' },
-    { label: '📦 Iba pang Gastos', name: 'Other Expense' },
+    { en: '🛒 Food & Groceries', fil: '🛒 Pamalengke / Pagkain', name: 'Food & Groceries' },
+    { en: '💡 Utilities & Bills', fil: '💡 Kuryente & Tubig', name: 'Utilities & Bills' },
+    { en: '🚗 Transportation', fil: '🚗 Pamasahe & Gas', name: 'Transportation' },
+    { en: '💊 Health & Medical', fil: '💊 Gamot & Checkup', name: 'Health & Medical' },
+    { en: '🛍️ Personal / Shopping', fil: '🛍️ Personal / Shopping', name: 'Personal & Shopping' },
+    { en: '👨‍👩‍👧 Family Support', fil: '👨‍👩‍👧 Tulong sa Pamilya', name: 'Family Support' },
+    { en: '📦 Other Expense', fil: '📦 Iba pang Gastos', name: 'Other Expense' },
   ],
   income: [
-    { label: '💰 Sahod / Sweldo', name: 'Salary / Wages' },
-    { label: '🏪 Benta sa Tindahan', name: 'Business / Store' },
-    { label: '📦 Padala / Allowance', name: 'Remittance / Allowance' },
-    { label: '💼 Sideline / Freelance', name: 'Side Gig / Freelance' },
-    { label: '📈 Iba pang Kita', name: 'Other Income' },
+    { en: '💰 Salary / Wages', fil: '💰 Sahod / Sweldo', name: 'Salary / Wages' },
+    { en: '🏪 Business / Store', fil: '🏪 Benta / Business', name: 'Business / Store' },
+    { en: '📦 Remittance / Allowance', fil: '📦 Padala / Allowance', name: 'Remittance / Allowance' },
+    { en: '💼 Side Gig / Freelance', fil: '💼 Sideline / Freelance', name: 'Side Gig / Freelance' },
+    { en: '📈 Other Income', fil: '📈 Iba pang Kita', name: 'Other Income' },
   ],
 }
 
@@ -43,6 +44,8 @@ export const QuickRecordModal: React.FC<QuickRecordModalProps> = ({
   initialType = 'expense',
 }) => {
   const { user, profile } = useAuth()
+  const { language } = useLanguage()
+  const isEn = language === 'en'
   const [wallets, setWallets] = useState<Wallet[]>([])
   const [type, setType] = useState<TransactionType>(initialType)
   const [amount, setAmount] = useState('')
@@ -95,7 +98,7 @@ export const QuickRecordModal: React.FC<QuickRecordModalProps> = ({
 
     const numAmount = parseFloat(amount)
     if (!numAmount || numAmount <= 0) {
-      setErrorMsg('Maglagay ng tamang halaga (amount) na higit sa zero.')
+      setErrorMsg(isEn ? 'Please enter a valid amount greater than zero.' : 'Maglagay ng tamang amount na higit sa zero.')
       return
     }
 
@@ -138,7 +141,11 @@ export const QuickRecordModal: React.FC<QuickRecordModalProps> = ({
 
       if (walletError) throw walletError
 
-      setSuccessToast(`Na-save na ang ${currencySymbol}${numAmount.toLocaleString()}! 🎉`)
+      setSuccessToast(
+        isEn
+          ? `Saved ${currencySymbol}${numAmount.toLocaleString()}! 🎉`
+          : `Na-save na ang ${currencySymbol}${numAmount.toLocaleString()}! 🎉`
+      )
       setTimeout(() => {
         setSuccessToast(null)
         setAmount('')
@@ -161,9 +168,13 @@ export const QuickRecordModal: React.FC<QuickRecordModalProps> = ({
         <div className="flex items-center justify-between">
           <div>
             <h3 className="text-base font-extrabold text-slate-900">
-              {type === 'income' ? '🟢 Pumasok na Pera' : '🔴 Gumastos / Bawas'}
+              {type === 'income'
+                ? (isEn ? '🟢 Record Income' : '🟢 Pumasok na Pera')
+                : (isEn ? '🔴 Record Expense' : '🔴 Gumastos / Bawas')}
             </h3>
-            <p className="text-xs text-slate-400">Mabilisang talaan ng pera ni Mama at pamilya.</p>
+            <p className="text-xs text-slate-400">
+              {isEn ? 'Quickly log your income or daily expenses.' : 'Mabilisang pag-record ng pera at gastos.'}
+            </p>
           </div>
           <button
             onClick={onClose}
@@ -192,9 +203,11 @@ export const QuickRecordModal: React.FC<QuickRecordModalProps> = ({
         {wallets.length === 0 ? (
           <div className="p-5 rounded-2xl bg-amber-50 border border-amber-200 text-amber-900 text-xs text-center space-y-2">
             <WalletIcon className="w-8 h-8 text-amber-600 mx-auto" />
-            <h4 className="font-bold">Kailangan muna ng Wallet!</h4>
+            <h4 className="font-bold">{isEn ? 'Wallet Required!' : 'Kailangan muna ng Wallet!'}</h4>
             <p className="text-[11px] text-amber-800">
-              Pumunta muna sa Wallets page para magdagdag ng Cash on Hand, GCash, o Bank account.
+              {isEn
+                ? 'Go to the Wallets page first to add Cash on Hand, GCash, or a Bank account.'
+                : 'Pumunta muna sa Wallets page para mag-add ng Cash on Hand, GCash, o Bank account.'}
             </p>
           </div>
         ) : (
@@ -211,7 +224,7 @@ export const QuickRecordModal: React.FC<QuickRecordModalProps> = ({
                 }`}
               >
                 <ArrowUpRight className="w-4 h-4" />
-                <span>Gumastos (Out)</span>
+                <span>{isEn ? 'Expense (Out)' : 'Gastos (Out)'}</span>
               </button>
 
               <button
@@ -224,14 +237,14 @@ export const QuickRecordModal: React.FC<QuickRecordModalProps> = ({
                 }`}
               >
                 <ArrowDownLeft className="w-4 h-4" />
-                <span>Pumasok (In)</span>
+                <span>{isEn ? 'Income (In)' : 'Pumasok (In)'}</span>
               </button>
             </div>
 
             {/* 2. Amount Input with Quick Tap Presets */}
             <div>
               <label className="block text-xs font-bold text-slate-700 mb-1">
-                Magkano? (Amount)
+                {isEn ? 'Amount' : 'Magkano? (Amount)'}
               </label>
               <div className="relative">
                 <span className="text-xl font-black text-slate-400 absolute left-4 top-3">
@@ -267,7 +280,7 @@ export const QuickRecordModal: React.FC<QuickRecordModalProps> = ({
             {/* 3. Wallet Picker */}
             <div>
               <label className="block text-xs font-bold text-slate-700 mb-1">
-                Saan kukunin / ilalagay? (Wallet)
+                {isEn ? 'Select Wallet' : 'Piliin ang Wallet'}
               </label>
               <div className="grid grid-cols-2 gap-2">
                 {wallets.map((w) => {
@@ -296,7 +309,7 @@ export const QuickRecordModal: React.FC<QuickRecordModalProps> = ({
             {/* 4. Category Chips */}
             <div>
               <label className="block text-xs font-bold text-slate-700 mb-1.5">
-                Para saan ito? (Category)
+                {isEn ? 'Category' : 'Para saan ito? (Category)'}
               </label>
               <div className="flex flex-wrap gap-1.5">
                 {(type === 'income' ? FRIENDLY_CATEGORIES.income : FRIENDLY_CATEGORIES.expense).map(
@@ -313,7 +326,7 @@ export const QuickRecordModal: React.FC<QuickRecordModalProps> = ({
                             : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
                         }`}
                       >
-                        {cat.label}
+                        {isEn ? cat.en : cat.fil}
                       </button>
                     )
                   }
@@ -325,7 +338,7 @@ export const QuickRecordModal: React.FC<QuickRecordModalProps> = ({
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
                 <label className="block text-xs font-bold text-slate-700 mb-1">
-                  Petsa (Date)
+                  {isEn ? 'Date' : 'Petsa (Date)'}
                 </label>
                 <input
                   type="date"
@@ -338,11 +351,11 @@ export const QuickRecordModal: React.FC<QuickRecordModalProps> = ({
 
               <div>
                 <label className="block text-xs font-bold text-slate-700 mb-1">
-                  Karagdagang Nota (Optional)
+                  {isEn ? 'Note (Optional)' : 'Note / Detalye (Optional)'}
                 </label>
                 <input
                   type="text"
-                  placeholder="Hal. Palengke, Jollibee"
+                  placeholder={isEn ? 'e.g. Groceries, Jollibee' : 'Hal. Palengke, Jollibee'}
                   value={description}
                   onChange={(e) => setDescription(e.target.value)}
                   className="w-full px-3 py-2 text-xs border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-600"
@@ -357,14 +370,16 @@ export const QuickRecordModal: React.FC<QuickRecordModalProps> = ({
                 onClick={onClose}
                 className="px-4 py-2.5 rounded-xl border border-slate-200 text-xs font-bold text-slate-600 hover:bg-slate-50"
               >
-                Kanselahin
+                {isEn ? 'Cancel' : 'Cancel'}
               </button>
               <button
                 type="submit"
                 disabled={submitting}
                 className="px-5 py-2.5 rounded-xl bg-primary-accent text-white text-xs font-bold shadow-primary-accent disabled:opacity-50"
               >
-                {submitting ? 'Nire-record...' : 'I-save ang Record ✓'}
+                {submitting
+                  ? (isEn ? 'Saving...' : 'Sine-save...')
+                  : (isEn ? 'Save Record ✓' : 'I-save ang Record ✓')}
               </button>
             </div>
           </form>

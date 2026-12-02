@@ -74,7 +74,7 @@ const ACCENT_PRESETS: {
 export const SettingsPage: React.FC = () => {
   const { user, profile, refreshProfile, openLogoutModal } = useAuth()
   const { themeMode, accentColor, setThemeMode, setAccentColor } = useTheme()
-  const { language, setLanguage } = useLanguage()
+  const { language, setLanguage, t } = useLanguage()
 
   const avatar =
     profile?.avatar_url ||
@@ -158,80 +158,80 @@ export const SettingsPage: React.FC = () => {
   return (
     <div className="space-y-6 max-w-4xl mx-auto">
       {/* Header */}
-      <div className="bg-theme-card p-6 rounded-2xl border border-theme shadow-xs">
-        <div className="flex items-center gap-2">
-          <span className="text-[11px] font-bold text-primary-accent tracking-wider uppercase">
-            Personal Preferences
-          </span>
+      <div className="flex items-center gap-3">
+        <div className="w-11 h-11 rounded-2xl bg-[#1B5E3F]/10 border border-[#1B5E3F]/20 flex items-center justify-center text-[#1B5E3F] shrink-0">
+          <Palette className="w-6 h-6" />
         </div>
-        <h1 className="text-xl sm:text-2xl font-bold text-slate-900 mt-1">
-          Settings & Personalization
-        </h1>
-        <p className="text-xs text-slate-500 mt-0.5">
-          Customize themes, colors, regional currencies, notifications, and security.
-        </p>
+        <div>
+          <h1 className="text-xl sm:text-2xl font-extrabold text-slate-900 tracking-tight">
+            {t.settingsTitle}
+          </h1>
+          <p className="text-xs text-slate-500">
+            {t.settingsSub}
+          </p>
+        </div>
       </div>
 
-      {/* Tabs */}
-      <div className="flex items-center gap-1.5 p-1 bg-slate-100/90 rounded-2xl overflow-x-auto text-xs font-semibold">
+      {/* Responsive Tabs (Clean Grid on Mobile, Pill Bar on Desktop) */}
+      <div className="grid grid-cols-3 sm:flex sm:flex-wrap items-center gap-1.5 p-1.5 bg-slate-100/90 rounded-2xl text-[11px] sm:text-xs font-bold">
         <button
           onClick={() => setActiveTab('appearance')}
-          className={`flex items-center gap-2 px-4 py-2.5 rounded-xl transition-all whitespace-nowrap ${
+          className={`flex items-center justify-center sm:justify-start gap-1.5 px-3 py-2.5 rounded-xl transition-all ${
             activeTab === 'appearance'
               ? 'bg-white text-slate-900 shadow-xs'
               : 'text-slate-500 hover:text-slate-800'
           }`}
         >
-          <Palette className="w-3.5 h-3.5 text-primary-accent" />
-          <span>Appearance & Theme</span>
+          <Palette className="w-3.5 h-3.5 text-primary-accent shrink-0" />
+          <span className="truncate">Theme</span>
         </button>
 
         <button
           onClick={() => setActiveTab('profile')}
-          className={`flex items-center gap-2 px-4 py-2.5 rounded-xl transition-all whitespace-nowrap ${
+          className={`flex items-center justify-center sm:justify-start gap-1.5 px-3 py-2.5 rounded-xl transition-all ${
             activeTab === 'profile'
               ? 'bg-white text-slate-900 shadow-xs'
               : 'text-slate-500 hover:text-slate-800'
           }`}
         >
-          <User className="w-3.5 h-3.5" />
-          <span>Account Profile</span>
+          <User className="w-3.5 h-3.5 shrink-0" />
+          <span className="truncate">Profile</span>
         </button>
 
         <button
           onClick={() => setActiveTab('regional')}
-          className={`flex items-center gap-2 px-4 py-2.5 rounded-xl transition-all whitespace-nowrap ${
+          className={`flex items-center justify-center sm:justify-start gap-1.5 px-3 py-2.5 rounded-xl transition-all ${
             activeTab === 'regional'
               ? 'bg-white text-slate-900 shadow-xs'
               : 'text-slate-500 hover:text-slate-800'
           }`}
         >
-          <Globe className="w-3.5 h-3.5" />
-          <span>Regional & Currency</span>
+          <Globe className="w-3.5 h-3.5 shrink-0" />
+          <span className="truncate">Region</span>
         </button>
 
         <button
           onClick={() => setActiveTab('notifications')}
-          className={`flex items-center gap-2 px-4 py-2.5 rounded-xl transition-all whitespace-nowrap ${
+          className={`flex items-center justify-center sm:justify-start gap-1.5 px-3 py-2.5 rounded-xl transition-all ${
             activeTab === 'notifications'
               ? 'bg-white text-slate-900 shadow-xs'
               : 'text-slate-500 hover:text-slate-800'
           }`}
         >
-          <Bell className="w-3.5 h-3.5" />
-          <span>Alerts</span>
+          <Bell className="w-3.5 h-3.5 shrink-0" />
+          <span className="truncate">Alerts</span>
         </button>
 
         <button
           onClick={() => setActiveTab('privacy')}
-          className={`flex items-center gap-2 px-4 py-2.5 rounded-xl transition-all whitespace-nowrap ${
+          className={`col-span-2 sm:col-span-1 flex items-center justify-center sm:justify-start gap-1.5 px-3 py-2.5 rounded-xl transition-all ${
             activeTab === 'privacy'
               ? 'bg-white text-slate-900 shadow-xs'
               : 'text-slate-500 hover:text-slate-800'
           }`}
         >
-          <Shield className="w-3.5 h-3.5" />
-          <span>Privacy & Export</span>
+          <Shield className="w-3.5 h-3.5 shrink-0" />
+          <span className="truncate">Privacy &amp; Data</span>
         </button>
       </div>
 
