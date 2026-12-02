@@ -28,6 +28,7 @@ import {
   Tooltip,
 } from 'recharts'
 import { useAuth } from '@/context/AuthContext'
+import { useLanguage } from '@/context/LanguageContext'
 import { supabase } from '@/lib/supabase'
 import { getCurrencySymbol } from '@/lib/fx'
 import type {
@@ -55,6 +56,7 @@ function toDateStr(d: Date): string {
 
 export const SavingsPage: React.FC = () => {
   const { user, profile, isConfigured } = useAuth()
+  const { t } = useLanguage()
   const [goals, setGoals] = useState<SavingsGoal[]>([])
   const [contributions, setContributions] = useState<SavingsContribution[]>([])
   const [wallets, setWallets] = useState<Wallet[]>([])
@@ -412,10 +414,10 @@ export const SavingsPage: React.FC = () => {
           </div>
           <div>
             <h1 className="text-xl sm:text-2xl font-extrabold text-slate-900 tracking-tight">
-              Savings &amp; Goals
+              {t.savingsTitle}
             </h1>
             <p className="text-xs text-slate-500">
-              Plan, contribute, and track your financial goals.
+              {t.savingsSub}
             </p>
           </div>
         </div>

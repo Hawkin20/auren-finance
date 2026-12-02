@@ -9,6 +9,7 @@ import {
   AlertCircle,
 } from 'lucide-react'
 import { useAuth } from '@/context/AuthContext'
+import { useLanguage } from '@/context/LanguageContext'
 import { supabase } from '@/lib/supabase'
 import type { Budget, SavingsGoal, Transaction } from '@/types'
 
@@ -24,6 +25,7 @@ const EXPENSE_CATEGORIES = [
 
 export const BudgetsPage: React.FC = () => {
   const { user, profile, isConfigured } = useAuth()
+  const { t } = useLanguage()
   const [activeTab, setActiveTab] = useState<'budgets' | 'savings'>('budgets')
   const [budgets, setBudgets] = useState<Budget[]>([])
   const [savingsGoals, setSavingsGoals] = useState<SavingsGoal[]>([])
@@ -240,10 +242,10 @@ export const BudgetsPage: React.FC = () => {
             Phase 5 Financial Planning
           </span>
           <h1 className="text-xl sm:text-2xl font-bold text-slate-900 mt-1">
-            Budgets & Savings Goals
+            {t.budgetsTitle}
           </h1>
           <p className="text-xs text-slate-500 mt-0.5">
-            Set monthly category spending caps and track progress toward your savings targets.
+            {t.budgetsSub}
           </p>
         </div>
 

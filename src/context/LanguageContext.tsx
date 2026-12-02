@@ -38,6 +38,19 @@ export interface Translations {
   addFirstWallet: string
   noBudgets: string
   setSpendingLimit: string
+  // Page Headers
+  walletsTitle: string
+  walletsSub: string
+  moneyFlowTitle: string
+  moneyFlowSub: string
+  budgetsTitle: string
+  budgetsSub: string
+  workTitle: string
+  workSub: string
+  savingsTitle: string
+  savingsSub: string
+  settingsTitle: string
+  settingsSub: string
 }
 
 const DICTIONARY: Record<LanguageCode, Translations> = {
@@ -76,42 +89,66 @@ const DICTIONARY: Record<LanguageCode, Translations> = {
     addFirstWallet: 'Create First Wallet',
     noBudgets: 'Set a spending limit to keep your finances organized.',
     setSpendingLimit: 'Set Spending Limit',
+    walletsTitle: 'My Wallets',
+    walletsSub: 'Manage your Cash, Bank, GCash, and Savings accounts.',
+    moneyFlowTitle: 'Money Flow',
+    moneyFlowSub: 'Real-time record of all money in and money out across all your wallets.',
+    budgetsTitle: 'Spending Limits',
+    budgetsSub: 'Set monthly limits per category to avoid overspending.',
+    workTitle: 'Work Calendar',
+    workSub: 'Plan workdays, record attendance, and track your pay.',
+    savingsTitle: 'Savings & Goals',
+    savingsSub: 'Plan, contribute, and track your financial goals.',
+    settingsTitle: 'Settings & Personalization',
+    settingsSub: 'Customize themes, colors, regional currencies, notifications, and security.',
   },
   fil: {
     greetingMorning: 'Magandang umaga',
     greetingAfternoon: 'Magandang hapon',
     greetingEvening: 'Magandang gabi',
-    dashboardTagline: 'Malinis at maayos na talaan ng pera at oras para sa pamilya.',
-    myBalance: 'Lahat ng Pera (My Balance)',
-    acrossWallets: 'Nasa {count} wallet (Cash, GCash, Bank)',
-    moneyIn: 'Pumasok (Money In)',
-    moneyInDesc: 'Pumasok ngayong buwan',
-    moneyOut: 'Gastos (Money Out)',
+    dashboardTagline: 'Simple at madaling tracker ng pera, ipon, at trabaho.',
+    myBalance: 'Total Balance',
+    acrossWallets: 'Sa {count} wallet (Cash, GCash, Bank)',
+    moneyIn: 'Pumasok na Pera',
+    moneyInDesc: 'Natanggap ngayong buwan',
+    moneyOut: 'Lumabas / Gastos',
     moneyOutDesc: 'Nagastos ngayong buwan',
     savingsAndWork: 'Ipon & Trabaho',
-    workDesc: '{hours} oras • {expectedPay} expected pay',
-    recordIncomeBtn: '+ Pumasok na Pera',
+    workDesc: '{hours} oras • {expectedPay} kita',
+    recordIncomeBtn: '+ Mag-add ng Pera',
     recordIncomeSub: 'Sahod, benta, o padala',
-    recordExpenseBtn: '- Magtala ng Gastos',
-    recordExpenseSub: 'Pamalengke, bills, pamasahe',
-    workTimerBtn: 'Oras ng Trabaho (Timer)',
-    workTimerSub: 'Clock in, break, expected pay',
-    recentActivity: 'Kamakailang Talaan',
-    recentActivitySub: 'Pumasok at lumabas na pera',
+    recordExpenseBtn: '- Maglista ng Gastos',
+    recordExpenseSub: 'Grocery, bills, pamasahe',
+    workTimerBtn: 'Oras ng Trabaho',
+    workTimerSub: 'Track ng pasok at kita',
+    recentActivity: 'Mga Huling Transaction',
+    recentActivitySub: 'Latest na pumasok at gastos',
     viewAll: 'Tingnan lahat',
-    myWallets: 'Mga Wallet Ni Mama',
-    manage: 'Ayusin',
-    spendingLimits: 'Limitasyon sa Gastos',
-    cashFlowTitle: 'Pumasok vs Lumabas na Pera',
-    expenseCategoryTitle: 'Saan Napupunta ang Gastos?',
+    myWallets: 'Mga Wallet Ko',
+    manage: 'I-manage',
+    spendingLimits: 'Budget Limits',
+    cashFlowTitle: 'Pumasok vs Gastos',
+    expenseCategoryTitle: 'Saan Napunta ang Gastos?',
     thisMonth: 'Ngayong Buwan',
-    allTime: 'Lahat ng Talaan',
-    noActivity: 'Wala pang talaan ng pera',
-    recordFirstTx: 'Magtala ng Gastos o Pera',
-    noWallets: 'Wala pang nakatalang wallet',
-    addFirstWallet: 'Magdagdag ng Wallet',
-    noBudgets: 'Magtakda ng limitasyon para hindi magipit sa gastusin.',
-    setSpendingLimit: 'Magtakda ng Budget',
+    allTime: 'Lahat',
+    noActivity: 'Wala pang nakalistang transaction',
+    recordFirstTx: 'Maglista ng Una',
+    noWallets: 'Wala ka pang wallet',
+    addFirstWallet: 'Gumawa ng Wallet',
+    noBudgets: 'Mag-set ng budget limit para kontrolado ang gastos.',
+    setSpendingLimit: 'Mag-set ng Budget',
+    walletsTitle: 'Mga Wallet Ko',
+    walletsSub: 'I-manage ang iyong Cash, Bank, GCash, at Maya.',
+    moneyFlowTitle: 'Pera & Gastos',
+    moneyFlowSub: 'Listahan ng lahat ng pumasok at gastos sa mga wallet mo.',
+    budgetsTitle: 'Budget Limits',
+    budgetsSub: 'Mag-set ng monthly limit per category para iwas over-budget.',
+    workTitle: 'Work Calendar',
+    workSub: 'Mag-plan ng pasok, mag-record ng attendance, at tingnan ang sahod.',
+    savingsTitle: 'Ipon & Goals',
+    savingsSub: 'Mag-ipon, mag-schedule ng hulog, at i-track ang goals mo.',
+    settingsTitle: 'Settings & Personalization',
+    settingsSub: 'I-customize ang theme, kulay, currency, language, at profile.',
   },
 }
 

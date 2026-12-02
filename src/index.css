@@ -208,6 +208,73 @@ body[data-theme="dark"] .bg-slate-100 {
   color: var(--text-body);
 }
 
+:root[data-theme="dark"] .text-slate-500 {
+  color: var(--text-dim);
+}
+
+/* Dark Mode Tinted Badges & Soft Surfaces */
+:root[data-theme="dark"] .bg-emerald-50,
+:root[data-theme="dark"] .bg-emerald-50\/70,
+:root[data-theme="dark"] .bg-emerald-50\/80,
+:root[data-theme="dark"] .bg-emerald-50\/50 {
+  background-color: rgba(16, 185, 129, 0.14);
+}
+
+:root[data-theme="dark"] .border-emerald-200,
+:root[data-theme="dark"] .border-emerald-200\/80 {
+  border-color: rgba(16, 185, 129, 0.3);
+}
+
+:root[data-theme="dark"] .text-emerald-700,
+:root[data-theme="dark"] .text-emerald-800,
+:root[data-theme="dark"] .text-emerald-900,
+:root[data-theme="dark"] .text-\[\#1B5E3F\] {
+  color: #34d399;
+}
+
+:root[data-theme="dark"] .bg-rose-50 {
+  background-color: rgba(244, 63, 94, 0.14);
+}
+:root[data-theme="dark"] .border-rose-200 {
+  border-color: rgba(244, 63, 94, 0.3);
+}
+:root[data-theme="dark"] .text-rose-600,
+:root[data-theme="dark"] .text-rose-700 {
+  color: #fb7185;
+}
+
+:root[data-theme="dark"] .bg-amber-50,
+:root[data-theme="dark"] .bg-amber-50\/80 {
+  background-color: rgba(245, 158, 11, 0.14);
+}
+:root[data-theme="dark"] .border-amber-200 {
+  border-color: rgba(245, 158, 11, 0.3);
+}
+:root[data-theme="dark"] .text-amber-700,
+:root[data-theme="dark"] .text-amber-800 {
+  color: #fbbf24;
+}
+
+:root[data-theme="dark"] .bg-blue-50,
+:root[data-theme="dark"] .bg-blue-50\/70 {
+  background-color: rgba(59, 130, 246, 0.14);
+}
+:root[data-theme="dark"] .border-blue-200,
+:root[data-theme="dark"] .border-blue-200\/80 {
+  border-color: rgba(59, 130, 246, 0.3);
+}
+:root[data-theme="dark"] .text-blue-700,
+:root[data-theme="dark"] .text-blue-800 {
+  color: #60a5fa;
+}
+
+/* Dark Mode Hover States */
+:root[data-theme="dark"] .hover\:bg-slate-50:hover,
+:root[data-theme="dark"] .hover\:bg-slate-50\/60:hover,
+:root[data-theme="dark"] .hover\:bg-slate-100:hover {
+  background-color: rgba(255, 255, 255, 0.06);
+}
+
 :root[data-theme="dark"] input,
 :root[data-theme="dark"] select,
 :root[data-theme="dark"] textarea {

@@ -28,14 +28,14 @@ export const Sidebar: React.FC<SidebarProps> = ({ className }) => {
   const isEn = language === 'en'
 
   const navItems = [
-    { label: isEn ? 'Dashboard' : 'Tahanan', icon: LayoutDashboard, path: '/' },
-    { label: isEn ? 'My Wallets' : 'Mga Pitaka', icon: Wallet, path: '/wallets' },
-    { label: isEn ? 'Money Flow' : 'Daloy ng Pera', icon: ArrowLeftRight, path: '/transactions' },
-    { label: isEn ? 'Spending Limits' : 'Limitasyon sa Gastos', icon: PieChart, path: '/budgets' },
-    { label: isEn ? 'Work Calendar' : 'Kalendaryo ng Trabaho', icon: Clock, path: '/work' },
-    { label: isEn ? 'Savings & Goals' : 'Ipon at Layunin', icon: PiggyBank, path: '/savings' },
-    { label: isEn ? 'Bills & Calendar' : 'Mga Bayarin', icon: Calendar, path: '/calendar' },
-    { label: isEn ? 'Settings' : 'Mga Setting', icon: Settings, path: '/settings' },
+    { label: isEn ? 'Dashboard' : 'Dashboard', icon: LayoutDashboard, path: '/' },
+    { label: isEn ? 'My Wallets' : 'Mga Wallet', icon: Wallet, path: '/wallets' },
+    { label: isEn ? 'Money Flow' : 'Pera & Gastos', icon: ArrowLeftRight, path: '/transactions' },
+    { label: isEn ? 'Spending Limits' : 'Budget Limits', icon: PieChart, path: '/budgets' },
+    { label: isEn ? 'Work Calendar' : 'Work Calendar', icon: Clock, path: '/work' },
+    { label: isEn ? 'Savings & Goals' : 'Ipon & Goals', icon: PiggyBank, path: '/savings' },
+    { label: isEn ? 'Bills & Calendar' : 'Mga Bills', icon: Calendar, path: '/calendar' },
+    { label: isEn ? 'Settings' : 'Settings', icon: Settings, path: '/settings' },
   ]
 
   const avatar =

@@ -1,11 +1,13 @@
 import React, { useState, useEffect } from 'react'
 import { Plus, Wallet as WalletIcon, Trash2, AlertCircle, ShieldCheck } from 'lucide-react'
 import { useAuth } from '@/context/AuthContext'
+import { useLanguage } from '@/context/LanguageContext'
 import { supabase } from '@/lib/supabase'
 import type { Wallet, WalletType, CurrencyCode } from '@/types'
 
 export const WalletsPage: React.FC = () => {
   const { user, profile, isConfigured } = useAuth()
+  const { t } = useLanguage()
   const [wallets, setWallets] = useState<Wallet[]>([])
   const [isModalOpen, setIsModalOpen] = useState(false)
 
@@ -101,9 +103,9 @@ export const WalletsPage: React.FC = () => {
               Accounts & Storage
             </span>
           </div>
-          <h1 className="text-xl sm:text-2xl font-bold text-slate-900 mt-1">My Wallets</h1>
+          <h1 className="text-xl sm:text-2xl font-bold text-slate-900 mt-1">{t.walletsTitle}</h1>
           <p className="text-xs text-slate-500 mt-0.5">
-            Organize cash on hand, bank accounts, and e-wallets (GCash, Maya).
+            {t.walletsSub}
           </p>
         </div>
 

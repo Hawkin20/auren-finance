@@ -23,6 +23,7 @@ import {
   Download,
 } from 'lucide-react'
 import { useAuth } from '@/context/AuthContext'
+import { useLanguage } from '@/context/LanguageContext'
 import { supabase } from '@/lib/supabase'
 import { SUPPORTED_CURRENCIES, getCurrencySymbol, fetchLiveExchangeRate } from '@/lib/fx'
 import { downloadFormattedExcel } from '@/lib/exportReport'
@@ -99,6 +100,7 @@ function getNextPayday(frequency: PayrollFrequency = 'semi_monthly', payoutDays 
 
 export const WorkPage: React.FC = () => {
   const { user, profile, isConfigured } = useAuth()
+  const { t } = useLanguage()
   const [jobs, setJobs] = useState<Job[]>([])
   const [records, setRecords] = useState<AttendanceRecord[]>([])
   const [wallets, setWallets] = useState<Wallet[]>([])
@@ -673,10 +675,10 @@ export const WorkPage: React.FC = () => {
           </div>
           <div>
             <h1 className="text-xl sm:text-2xl font-extrabold text-slate-900 tracking-tight">
-              Work Calendar
+              {t.workTitle}
             </h1>
             <p className="text-xs text-slate-500">
-              Plan workdays, record attendance, and track your pay.
+              {t.workSub}
             </p>
           </div>
         </div>

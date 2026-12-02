@@ -9,6 +9,7 @@ import {
   Download,
 } from 'lucide-react'
 import { useAuth } from '@/context/AuthContext'
+import { useLanguage } from '@/context/LanguageContext'
 import { supabase } from '@/lib/supabase'
 import { downloadFormattedExcel } from '@/lib/exportReport'
 import type { Transaction, TransactionType, Wallet } from '@/types'
@@ -35,6 +36,7 @@ const CATEGORIES = {
 
 export const TransactionsPage: React.FC = () => {
   const { user, profile, isConfigured } = useAuth()
+  const { t } = useLanguage()
   const [transactions, setTransactions] = useState<Transaction[]>([])
   const [wallets, setWallets] = useState<Wallet[]>([])
   const [filterType, setFilterType] = useState<string>('all')
@@ -268,9 +270,9 @@ export const TransactionsPage: React.FC = () => {
               Financial Activity
             </span>
           </div>
-          <h1 className="text-xl sm:text-2xl font-bold text-slate-900 mt-1">Money Flow</h1>
+          <h1 className="text-xl sm:text-2xl font-bold text-slate-900 mt-1">{t.moneyFlowTitle}</h1>
           <p className="text-xs text-slate-500 mt-0.5">
-            Real-time record of all money in and money out across all your wallets.
+            {t.moneyFlowSub}
           </p>
         </div>
 
