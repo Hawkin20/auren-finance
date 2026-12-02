@@ -6,6 +6,7 @@ import {
   Calendar,
   AlertCircle,
   Trash2,
+  Download,
 } from 'lucide-react'
 import { useAuth } from '@/context/AuthContext'
 import { supabase } from '@/lib/supabase'
@@ -195,6 +196,29 @@ export const TransactionsPage: React.FC = () => {
 
   const currencySymbol = profile?.preferred_currency === 'USD' ? '$' : '₱'
 
+  const handleExportCSV = () => {
+    if (filteredTransactions.length === 0) return
+
+    const headers = ['Date', 'Type', 'Category', 'Description', 'Wallet', 'Amount']
+    const rows = filteredTransactions.map((tx) => {
+      const wallet = wallets.find((w) => w.id === tx.wallet_id)
+      const safeDesc = `"${(tx.description || '').replace(/"/g, '""')}"`
+      const safeCat = `"${(tx.category || '').replace(/"/g, '""')}"`
+      const safeWallet = `"${(wallet?.name || 'Wallet').replace(/"/g, '""')}"`
+      const signedAmount = tx.type === 'income' ? tx.amount : -Math.abs(Number(tx.amount))
+      return [tx.date, tx.type.toUpperCase(), safeCat, safeDesc, safeWallet, signedAmount].join(',')
+    })
+
+    const csvContent = '\uFEFF' + [headers.join(','), ...rows].join('\n')
+    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' })
+    const url = URL.createObjectURL(blob)
+    const link = document.createElement('a')
+    link.href = url
+    link.download = `AUREN_MoneyFlow_${new Date().toISOString().split('T')[0]}.csv`
+    link.click()
+    URL.revokeObjectURL(url)
+  }
+
   return (
     <div className="space-y-6">
       {/* Top Header */}
@@ -211,13 +235,25 @@ export const TransactionsPage: React.FC = () => {
           </p>
         </div>
 
-        <button
-          onClick={() => setIsModalOpen(true)}
-          className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-primary-accent text-white text-xs font-semibold shadow-primary-accent transition-colors"
-        >
-          <Plus className="w-3.5 h-3.5" />
-          <span>Record Money</span>
-        </button>
+        <div className="flex items-center gap-2">
+          <button
+            onClick={handleExportCSV}
+            disabled={filteredTransactions.length === 0}
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold transition-colors disabled:opacity-40"
+            title="Download transactions as Excel / CSV"
+          >
+            <Download className="w-3.5 h-3.5 text-primary-accent" />
+            <span>Export CSV</span>
+          </button>
+
+          <button
+            onClick={() => setIsModalOpen(true)}
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-primary-accent text-white text-xs font-semibold shadow-primary-accent transition-colors"
+          >
+            <Plus className="w-3.5 h-3.5" />
+            <span>Record Money</span>
+          </button>
+        </div>
       </div>
 
       {/* Summary KPI Cards */}
