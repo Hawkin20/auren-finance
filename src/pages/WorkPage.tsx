@@ -23,7 +23,8 @@ import {
 } from 'lucide-react'
 import { useAuth } from '@/context/AuthContext'
 import { supabase } from '@/lib/supabase'
-import type { Job, AttendanceRecord, AttendanceStatus, PayrollFrequency, Wallet } from '@/types'
+import { SUPPORTED_CURRENCIES, getCurrencySymbol, fetchLiveExchangeRate } from '@/lib/fx'
+import type { Job, AttendanceRecord, AttendanceStatus, PayrollFrequency, Wallet, CurrencyCode } from '@/types'
 
 const STATUS_OPTIONS: {
   id: AttendanceStatus
@@ -125,10 +126,14 @@ export const WorkPage: React.FC = () => {
   const [jobTitle, setJobTitle] = useState('')
   const [payType, setPayType] = useState<'hourly' | 'daily' | 'monthly'>('hourly')
   const [rate, setRate] = useState('')
+  const [jobCurrency, setJobCurrency] = useState<CurrencyCode>('PHP')
   const [overtimeEnabled, setOvertimeEnabled] = useState(true)
   const [payrollFreq, setPayrollFreq] = useState<PayrollFrequency>('semi_monthly')
   const [payoutDays, setPayoutDays] = useState('10,25')
   const [savingJob, setSavingJob] = useState(false)
+
+  // Live FX Conversion State (Job Currency -> Home/Preferred Currency)
+  const [fxRate, setFxRate] = useState<number>(1)
 
   // Confirm Salary Received Modal
   const [isConfirmPayModalOpen, setIsConfirmPayModalOpen] = useState(false)
@@ -273,7 +278,29 @@ export const WorkPage: React.FC = () => {
     Math.ceil((paydayInfo.nextDate.getTime() - today.getTime()) / (1000 * 60 * 60 * 24))
   )
 
-  const currencySymbol = activeJob?.currency === 'USD' ? '$' : profile?.preferred_currency === 'USD' ? '$' : '₱'
+  const jobCurrCode = activeJob?.currency || profile?.preferred_currency || 'PHP'
+  const homeCurrCode = profile?.preferred_currency || 'PHP'
+  const currencySymbol = getCurrencySymbol(jobCurrCode)
+  const homeCurrencySymbol = getCurrencySymbol(homeCurrCode)
+  const needsConversion = jobCurrCode !== homeCurrCode
+
+  useEffect(() => {
+    let cancelled = false
+    if (!needsConversion) {
+      setFxRate(1)
+      return
+    }
+    fetchLiveExchangeRate(jobCurrCode, homeCurrCode)
+      .then((res) => {
+        if (!cancelled) setFxRate(res.rate)
+      })
+      .catch(() => {
+        if (!cancelled) setFxRate(1)
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [jobCurrCode, homeCurrCode, needsConversion])
 
   // Save Daily Work Record
   const handleSaveRecord = async (e: React.FormEvent) => {
@@ -360,7 +387,7 @@ export const WorkPage: React.FC = () => {
         job_title: jobTitle.trim(),
         pay_type: payType,
         rate: parseFloat(rate) || 0,
-        currency: profile?.preferred_currency || 'PHP',
+        currency: jobCurrency,
         overtime_enabled: overtimeEnabled,
         payroll_frequency: payrollFreq,
         payout_days: payoutDays,
@@ -444,23 +471,32 @@ export const WorkPage: React.FC = () => {
     if (!user || !activeJob || !targetWalletId || totalEstimatedEarnings <= 0) return
     setConfirmingPay(true)
     try {
+      const wallet = wallets.find((w) => w.id === targetWalletId)
+      const walletCurr = wallet?.currency || homeCurrCode
+      let depositAmount = totalEstimatedEarnings
+
+      if (walletCurr !== jobCurrCode) {
+        const { rate: convRate } = await fetchLiveExchangeRate(jobCurrCode, walletCurr)
+        depositAmount = Number((totalEstimatedEarnings * convRate).toFixed(2))
+      }
+
       const { error: txErr } = await supabase.from('transactions').insert({
         user_id: user.id,
         wallet_id: targetWalletId,
         type: 'income',
-        amount: totalEstimatedEarnings,
+        amount: depositAmount,
+        currency: walletCurr,
         category: 'Salary / Wages',
-        description: `Payroll: ${activeJob.job_title} (${activeJob.employer_name})`,
+        description: `Payroll: ${activeJob.job_title} (${activeJob.employer_name})${walletCurr !== jobCurrCode ? ` [${currencySymbol}${totalEstimatedEarnings.toFixed(2)} ${jobCurrCode}]` : ''}`,
         date: todayStr,
       })
       if (txErr) throw txErr
 
       // Update wallet balance
-      const wallet = wallets.find((w) => w.id === targetWalletId)
       if (wallet) {
         await supabase
           .from('wallets')
-          .update({ balance: Number(wallet.balance) + totalEstimatedEarnings })
+          .update({ balance: Number(wallet.balance) + depositAmount })
           .eq('id', wallet.id)
       }
 
@@ -525,6 +561,7 @@ export const WorkPage: React.FC = () => {
     setJobTitle('')
     setPayType('hourly')
     setRate('')
+    setJobCurrency((profile?.preferred_currency as CurrencyCode) || 'PHP')
     setOvertimeEnabled(true)
     setPayrollFreq('semi_monthly')
     setPayoutDays('10,25')
@@ -537,6 +574,7 @@ export const WorkPage: React.FC = () => {
     setJobTitle(job.job_title)
     setPayType(job.pay_type)
     setRate(String(job.rate))
+    setJobCurrency((job.currency as CurrencyCode) || 'PHP')
     setOvertimeEnabled(job.overtime_enabled !== false)
     setPayrollFreq(job.payroll_frequency || 'semi_monthly')
     setPayoutDays(job.payout_days || '10,25')
@@ -627,10 +665,16 @@ export const WorkPage: React.FC = () => {
           </div>
           <div>
             <span className="text-[11px] font-semibold text-slate-500 block">Estimated Earnings</span>
-            <span className="text-lg sm:text-xl font-extrabold text-slate-900">
+            <span className="text-lg sm:text-xl font-extrabold text-slate-900 block leading-tight">
               {currencySymbol}
               {totalEstimatedEarnings.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
             </span>
+            {needsConversion && (
+              <span className="text-[10px] font-bold text-[#1B5E3F] block mt-0.5">
+                ≈ {homeCurrencySymbol}
+                {(totalEstimatedEarnings * fxRate).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })} {homeCurrCode}
+              </span>
+            )}
           </div>
         </div>
 
@@ -989,9 +1033,14 @@ export const WorkPage: React.FC = () => {
                       {currencySymbol}{dailyEstimate.total.toFixed(2)}
                     </strong>
                   </span>
-                  <span className="text-[10px] text-emerald-700/80">
+                  <span className="text-[10px] text-emerald-700/80 block">
                     ({currencySymbol}{dailyEstimate.regular.toFixed(2)} + {currencySymbol}{dailyEstimate.overtime.toFixed(2)} OT)
                   </span>
+                  {needsConversion && dailyEstimate.total > 0 && (
+                    <span className="text-[10px] font-bold text-[#1B5E3F] block mt-0.5">
+                      ≈ {homeCurrencySymbol}{(dailyEstimate.total * fxRate).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })} {homeCurrCode}
+                    </span>
+                  )}
                 </div>
 
                 <button
@@ -1043,6 +1092,12 @@ export const WorkPage: React.FC = () => {
                     {currencySymbol}
                     {totalEstimatedEarnings.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                   </span>
+                  {needsConversion && (
+                    <span className="text-[10px] font-bold text-slate-500 block">
+                      ≈ {homeCurrencySymbol}
+                      {(totalEstimatedEarnings * fxRate).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })} {homeCurrCode}
+                    </span>
+                  )}
                 </div>
               </div>
 
@@ -1138,7 +1193,7 @@ export const WorkPage: React.FC = () => {
                 />
               </div>
 
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-3 gap-3">
                 <div>
                   <label className="block font-bold text-slate-700 mb-1">Pay Type</label>
                   <select
@@ -1153,7 +1208,22 @@ export const WorkPage: React.FC = () => {
                 </div>
 
                 <div>
-                  <label className="block font-bold text-slate-700 mb-1">Rate ({currencySymbol})</label>
+                  <label className="block font-bold text-slate-700 mb-1">Currency</label>
+                  <select
+                    value={jobCurrency}
+                    onChange={(e) => setJobCurrency(e.target.value as CurrencyCode)}
+                    className="w-full px-3 py-2 border border-slate-200 rounded-xl bg-white font-semibold"
+                  >
+                    {SUPPORTED_CURRENCIES.map((c) => (
+                      <option key={c.code} value={c.code}>
+                        {c.code}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block font-bold text-slate-700 mb-1">Rate ({getCurrencySymbol(jobCurrency).trim()})</label>
                   <input
                     type="number"
                     step="0.01"

@@ -16,20 +16,11 @@ import {
   CartesianGrid,
 } from 'recharts'
 import { useLanguage } from '@/context/LanguageContext'
-
-const CURRENCIES = [
-  { code: 'USD', name: 'US Dollar', symbol: '$' },
-  { code: 'PHP', name: 'Philippine Peso', symbol: '₱' },
-  { code: 'SGD', name: 'Singapore Dollar', symbol: 'S$' },
-  { code: 'EUR', name: 'Euro', symbol: '€' },
-  { code: 'GBP', name: 'British Pound', symbol: '£' },
-  { code: 'JPY', name: 'Japanese Yen', symbol: '¥' },
-  { code: 'AUD', name: 'Australian Dollar', symbol: 'A$' },
-  { code: 'CAD', name: 'Canadian Dollar', symbol: 'C$' },
-  { code: 'HKD', name: 'Hong Kong Dollar', symbol: 'HK$' },
-  { code: 'KRW', name: 'South Korean Won', symbol: '₩' },
-  { code: 'MYR', name: 'Malaysian Ringgit', symbol: 'RM' },
-]
+import {
+  SUPPORTED_CURRENCIES as CURRENCIES,
+  fetchLiveExchangeRate,
+  fetchHistoricalRates,
+} from '@/lib/fx'
 
 interface HistoryPoint {
   date: string
@@ -63,43 +54,13 @@ export const CurrencyExchangeWidget: React.FC = () => {
     setLoading(true)
     setError(null)
     try {
-      const endDate = new Date()
-      const startDate = new Date()
-      startDate.setDate(endDate.getDate() - daysRange)
-
-      const startStr = startDate.toISOString().split('T')[0]
-      const endStr = endDate.toISOString().split('T')[0]
-
-      const [latestRes, histRes] = await Promise.all([
-        fetch(`https://api.frankfurter.app/latest?from=${baseCurrency}&to=${targetCurrency}`),
-        fetch(`https://api.frankfurter.app/${startStr}..${endStr}?from=${baseCurrency}&to=${targetCurrency}`),
+      const [latest, points] = await Promise.all([
+        fetchLiveExchangeRate(baseCurrency, targetCurrency),
+        fetchHistoricalRates(baseCurrency, targetCurrency, daysRange),
       ])
 
-      if (!latestRes.ok || !histRes.ok) {
-        throw new Error('Unable to fetch live FX rates.')
-      }
-
-      const latestJson = await latestRes.json()
-      const histJson = await histRes.json()
-
-      const currentRate = latestJson.rates?.[targetCurrency]
-      if (typeof currentRate === 'number') {
-        setLiveRate(currentRate)
-        setLastUpdated(latestJson.date || endStr)
-      }
-
-      const points: HistoryPoint[] = Object.entries(histJson.rates || {})
-        .sort(([a], [b]) => a.localeCompare(b))
-        .map(([dateKey, rateObj]: [string, any]) => {
-          const val = Number(rateObj[targetCurrency] || 0)
-          const dt = new Date(dateKey)
-          return {
-            date: dateKey,
-            label: dt.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }),
-            rate: val,
-          }
-        })
-
+      setLiveRate(latest.rate)
+      setLastUpdated(latest.date)
       setHistory(points)
     } catch (err) {
       console.warn('FX fetch error:', err)
